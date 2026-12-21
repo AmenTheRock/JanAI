@@ -1,5 +1,10 @@
 # Changelog
 
+## 8.0.1 — 2026-12-22
+
+### Added
+- Explicit `@updateURL` and `@downloadURL` pinned to the raw GitHub file, so installs made through redirects or non-raw links still auto-update from GitHub. (Greasy Fork strips these from its own installs; updates there are served by Greasy Fork.)
+
 ## 8.0.0 — 2026-12-21
 
 First public release (continued from the private 7.x line).

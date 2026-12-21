@@ -1,10 +1,12 @@
 // ==UserScript==
 // @name         JanitorAI CORS & CSP Bypass
 // @namespace    bassline.corsfix.nim
-// @version      8.0.0
+// @version      8.0.1
 // @description  Routes AI-provider requests from janitorai.com through the userscript manager's privileged HTTP client, so CORS and CSP never block them. Streaming preserved.
 // @author       AmenTheRock
 // @license      MIT
+// @updateURL    https://raw.githubusercontent.com/AmenTheRock/janitorai-cors-csp-bypass/main/janitorai-cors-csp-bypass.user.js
+// @downloadURL  https://raw.githubusercontent.com/AmenTheRock/janitorai-cors-csp-bypass/main/janitorai-cors-csp-bypass.user.js
 // @homepageURL  https://github.com/AmenTheRock/janitorai-cors-csp-bypass
 // @supportURL   https://github.com/AmenTheRock/janitorai-cors-csp-bypass/issues
 // @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9Ikphbml0b3JBSSBDT1JTIGFuZCBDU1AgQnlwYXNzIGxvZ28iPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iamNiQmciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMxNzE1M2EiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMyYTFiNGQiLz48L2xpbmVhckdyYWRpZW50PjxsaW5lYXJHcmFkaWVudCBpZD0iamNiU2hpZWxkIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjOGY3YmZmIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNGY5Y2ZmIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjYwIiBoZWlnaHQ9IjYwIiByeD0iMTQiIGZpbGw9InVybCgjamNiQmcpIiBzdHJva2U9IiM1YTRmZDgiIHN0cm9rZS13aWR0aD0iMiIvPjxwYXRoIGQ9Ik0zMiA5IEw1MSAxNi41IFYzMCBDNTEgNDIuNSA0MyA1MC44IDMyIDU2IEMyMSA1MC44IDEzIDQyLjUgMTMgMzAgVjE2LjUgWiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ1cmwoI2pjYlNoaWVsZCkiIHN0cm9rZS13aWR0aD0iMy41IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTTM1LjUgMTcgTDIzLjUgMzQgSDMwLjUgTDI3LjUgNDcgTDQxLjUgMjguNSBIMzMuNSBaIiBmaWxsPSIjZmZkNzZhIiBzdHJva2U9IiMxNzE1M2EiIHN0cm9rZS13aWR0aD0iMSIvPjxwYXRoIGQ9Ik0xOC41IDIzIEwyMSAyNS41IE00NS41IDIzIEw0MyAyNS41IE0xOC41IDM3IEwyMS41IDM1LjUgTTQ1LjUgMzcgTDQyLjUgMzUuNSIgc3Ryb2tlPSIjOGY3YmZmIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iMC45Ii8+PC9zdmc+
@@ -35,7 +37,7 @@
   var NativeXHR = win.XMLHttpRequest;
   var NativeFetch = win.fetch;
 
-  var TAG = '[CORS/CSP Bypass v8.0.0]';
+  var TAG = '[CORS/CSP Bypass v8.0.1]';
 
   // ------------------------------------------------------------------
   // Logo (also registered as the manager icon via @icon above).
