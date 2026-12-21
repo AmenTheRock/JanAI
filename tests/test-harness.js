@@ -1,0 +1,378 @@
+/**
+ * Test harness for the JanitorAI CORS & CSP Bypass userscript.
+ * Simulates the page environment (window, native XHR, fetch, Headers,
+ * Response, ReadableStream) and a scriptable GM_xmlhttpRequest mock,
+ * then exercises the intercepted fetch/XHR paths end to end.
+ *
+ * Run:  node scripts/test_userscript.js <path-to-user.js>
+ */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+
+const SCRIPT_PATH = process.argv[2] || path.join(__dirname, '..', 'download', 'janitor-cors-fix-v7.11.user.js');
+
+/* ---------------------------------------------------------------- mocks */
+
+class MockProgressEvent {
+  constructor(type) { this.type = type; }
+}
+
+class MockXHR {
+  constructor() {
+    this.readyState = 0;
+    this.status = 0;
+    this.statusText = '';
+    this._listeners = {};
+  }
+  open(m, u) { this._opened = { m, u }; this.readyState = 1; }
+  setRequestHeader(k, v) { this._headers = Object.assign({}, this._headers, { [k]: v }); }
+  send() { this._sent = true; }
+  abort() { this._aborted = true; }
+  addEventListener(t, f) { (this._listeners[t] = this._listeners[t] || []).push(f); }
+  dispatchEvent(ev) { (this._listeners[ev.type] || []).forEach(f => f(ev)); return true; }
+}
+
+/**
+ * Scriptable GM mock. cfg.plan is a list of invocations; each invocation is a
+ * list of steps:
+ *   { type: 'progress', text }            -> onprogress(cumulative text)
+ *   { type: 'load', status, headers, textExtra, statusText } -> onload
+ *   { type: 'error' }                     -> onerror({})
+ *   { type: 'timeout' }                   -> ontimeout({})
+ * Each GM_xmlhttpRequest call consumes the NEXT invocation from the plan
+ * (repeating the last one if exhausted). Records calls into cfg.calls.
+ */
+function makeGM(cfg) {
+  cfg.calls = [];
+  let invocation = 0;
+  return function GM_MOCK(opts) {
+    const idx = Math.min(invocation, cfg.plan.length - 1);
+    const steps = cfg.plan[idx];
+    invocation++;
+    cfg.calls.push(opts);
+    const handle = {
+      aborted: false,
+      abort() { this.aborted = true; },
+    };
+    setTimeout(() => {
+      if (handle.aborted) return;
+      let cum = '';
+      for (const step of steps) {
+        if (handle.aborted) return;
+        if (step.type === 'progress') {
+          cum += step.text;
+          if (opts.onprogress) opts.onprogress({ responseText: cum, ...step.extra });
+        } else if (step.type === 'load') {
+          cum += (step.textExtra || '');
+          if (opts.onload) opts.onload({
+            status: step.status === undefined ? 200 : step.status,
+            statusText: step.statusText || 'OK',
+            responseHeaders: step.headers || 'content-type: text/event-stream\r\n',
+            responseText: cum,
+          });
+          return;
+        } else if (step.type === 'error') {
+          if (opts.onerror) opts.onerror(step.payload || {});
+          return;
+        } else if (step.type === 'timeout') {
+          if (opts.ontimeout) opts.ontimeout({});
+          return;
+        }
+      }
+    }, cfg.delay || 5);
+    return handle;
+  };
+}
+
+function makeEnv(gmCfg) {
+  const nativeFetchCalls = [];
+  const nativeFetch = function (input, init) {
+    nativeFetchCalls.push({ input, init });
+    return Promise.resolve(new Response('native'));
+  };
+  const win = {
+    XMLHttpRequest: MockXHR,
+    fetch: nativeFetch,
+    Headers: Headers,
+    Response: Response,
+    ReadableStream: ReadableStream,
+    TextEncoder: TextEncoder,
+    DOMException: DOMException,
+    ProgressEvent: MockProgressEvent,
+    URLSearchParams: URLSearchParams,
+    btoa: (s) => Buffer.from(s, 'binary').toString('base64'),
+    open: () => {},
+  };
+  const saved = {
+    GM_xmlhttpRequest: global.GM_xmlhttpRequest,
+    unsafeWindow: global.unsafeWindow,
+    GM: global.GM,
+    GM_getValue: global.GM_getValue,
+    GM_setValue: global.GM_setValue,
+    GM_registerMenuCommand: global.GM_registerMenuCommand,
+  };
+  global.GM_xmlhttpRequest = makeGM(gmCfg);
+  global.unsafeWindow = win;
+  global.GM = undefined;
+  global.GM_getValue = () => false;
+  global.GM_setValue = () => {};
+  global.GM_registerMenuCommand = () => {};
+
+  const src = fs.readFileSync(SCRIPT_PATH, 'utf8');
+  // eslint-disable-next-line no-eval
+  (0, eval)(src);
+
+  return {
+    win,
+    nativeFetchCalls,
+    cleanup() {
+      global.GM_xmlhttpRequest = saved.GM_xmlhttpRequest;
+      global.unsafeWindow = saved.unsafeWindow;
+      global.GM = saved.GM;
+      global.GM_getValue = saved.GM_getValue;
+      global.GM_setValue = saved.GM_setValue;
+      global.GM_registerMenuCommand = saved.GM_registerMenuCommand;
+    },
+  };
+}
+
+/* ---------------------------------------------------------------- tests */
+
+const SSE_A = 'data: {"choices":[{"delta":{"content":"He"}}]}\n\n';
+const SSE_B = 'data: {"choices":[{"delta":{"content":"llo"}}]}\n\n';
+const SSE_DONE = 'data: [DONE]\n\n';
+
+const tests = [];
+function test(name, fn) { tests.push({ name, fn }); }
+
+function assert(cond, msg) { if (!cond) throw new Error(msg); }
+
+async function readStream(resp) {
+  const reader = resp.body.getReader();
+  const dec = new TextDecoder();
+  let out = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    out += dec.decode(value, { stream: true });
+  }
+  return out;
+}
+
+// T1: streaming pushes each delta exactly once
+test('T1 fetch streaming pushes deltas exactly once', async (env) => {
+  const resp = await env.win.fetch('https://api.literouter.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer x', 'content-type': 'application/json' },
+    body: '{"model":"m"}',
+  });
+  const text = await readStream(resp);
+  const expected = SSE_A + SSE_B + SSE_DONE;
+  assert(text === expected, `stream mismatch:\n got: ${JSON.stringify(text)}\n exp: ${JSON.stringify(expected)}`);
+  assert(resp.status === 200, 'status should be 200');
+  assert(resp.headers.get('content-type').includes('text/event-stream'), 'content-type passthrough');
+});
+
+// T2: non-target URL goes to native fetch untouched
+test('T2 non-target URL uses native fetch', async (env) => {
+  const resp = await env.win.fetch('https://example.com/api');
+  assert(resp && env.nativeFetchCalls.length === 1, 'native fetch should be called once');
+});
+
+// T3: moon worker is removed from the whitelist
+test('T3 moon worker removed', async (env) => {
+  await env.win.fetch('https://moon.amentherock.workers.dev/v1/chat/completions', { method: 'POST', body: '{}' });
+  assert(env.nativeFetchCalls.length === 1, 'moon should NOT be intercepted');
+});
+
+// T4: XHR path aggregates SSE into an OpenAI-style JSON message
+test('T4 XHR path returns aggregated OpenAI JSON', async (env) => {
+  const xhr = new env.win.XMLHttpRequest();
+  const events = [];
+  xhr.open('POST', 'https://api.literouter.com/v1/chat/completions');
+  xhr.setRequestHeader('Authorization', 'Bearer x');
+  xhr.onreadystatechange = () => events.push(xhr.readyState);
+  const done = new Promise((res) => { xhr.onload = res; });
+  xhr.send('{"model":"m"}');
+  await done;
+  assert(xhr.status === 200, 'mock status 200, got ' + xhr.status);
+  const parsed = JSON.parse(xhr.responseText);
+  assert(parsed.choices && parsed.choices[0].message.content === 'Hello', 'aggregated content should be Hello, got ' + JSON.stringify(parsed));
+  assert(xhr.getAllResponseHeaders().includes('content-type'), 'getAllResponseHeaders exposes content-type');
+  assert(events[events.length - 1] === 4, 'final readyState 4');
+});
+
+// T5: XHR non-target passes through native
+test('T5 XHR non-target untouched', async (env) => {
+  const xhr = new env.win.XMLHttpRequest();
+  xhr.open('GET', 'https://example.com/api');
+  xhr.send();
+  assert(xhr._sent === true && xhr._opened.u === 'https://example.com/api', 'native XHR used');
+});
+
+// T6: error status passes through with readable body
+test('T6 HTTP error status + error body passthrough', async (env) => {
+  const resp = await env.win.fetch('https://api.literouter.com/v1/chat/completions', {
+    method: 'POST', body: '{}',
+  });
+  assert(resp.status === 429, 'status 429 expected, got ' + resp.status);
+  const text = await readStream(resp);
+  assert(text === '{"error":{"message":"rate limited"}}', 'error body must be readable, got ' + JSON.stringify(text));
+});
+
+// T7: GM transport error retried once, then succeeds
+test('T7 transport error -> retry -> success', async (env) => {
+  const resp = await env.win.fetch('https://api.literouter.com/v1/chat/completions', { method: 'POST', body: '{}' });
+  assert(resp.status === 200, 'should recover after retry');
+  assert(env.win.__gmCfg.calls.length === 2, 'exactly 2 GM attempts, got ' + env.win.__gmCfg.calls.length);
+});
+
+// T8: GM transport always fails -> fetch rejects with TypeError
+test('T8 persistent transport error -> TypeError', async (env) => {
+  let caught = null;
+  try { await env.win.fetch('https://api.literouter.com/v1/chat/completions', { method: 'POST', body: '{}' }); }
+  catch (e) { caught = e; }
+  assert(caught && caught.name === 'TypeError' && /Network error/.test(caught.message), 'expected TypeError Network error, got ' + caught);
+});
+
+// T9: pre-aborted signal rejects with AbortError
+test('T9 abort signal honored', async (env) => {
+  const ac = new AbortController();
+  ac.abort();
+  let caught = null;
+  try { await env.win.fetch('https://api.literouter.com/v1/chat/completions', { method: 'POST', body: '{}', signal: ac.signal }); }
+  catch (e) { caught = e; }
+  assert(caught && caught.name === 'AbortError', 'expected AbortError, got ' + caught);
+});
+
+// T10: URLSearchParams body converted to string for GM
+test('T10 URLSearchParams body coerced', async (env) => {
+  await env.win.fetch('https://api.literouter.com/v1/chat/completions', {
+    method: 'POST', body: new URLSearchParams({ a: '1', b: '2' }),
+  });
+  const opts = env.win.__gmCfg.calls[0];
+  assert(opts.data === 'a=1&b=2', 'GM data should be a=1&b=2, got ' + JSON.stringify(opts.data));
+});
+
+// T11: janitorai.com itself stays on native fetch
+test('T11 janitorai.com blacklisted', async (env) => {
+  await env.win.fetch('https://janitorai.com/api/chats');
+  assert(env.nativeFetchCalls.length === 1, 'janitorai.com must not be intercepted');
+});
+
+// T12: plain-text response wrapped into OpenAI JSON on XHR path
+test('T12 plain text wrapped', async (env) => {
+  const xhr = new env.win.XMLHttpRequest();
+  const done = new Promise((res) => { xhr.onload = res; });
+  xhr.open('POST', 'https://openrouter.ai/api/v1/chat/completions');
+  xhr.send('{}');
+  await done;
+  const parsed = JSON.parse(xhr.responseText);
+  assert(parsed.choices[0].message.content === 'just text', 'plain text should be wrapped, got ' + JSON.stringify(parsed));
+});
+
+// T13: valid JSON error object passed through untouched on XHR path
+test('T13 JSON passthrough on XHR', async (env) => {
+  const xhr = new env.win.XMLHttpRequest();
+  const done = new Promise((res) => { xhr.onload = res; });
+  xhr.open('POST', 'https://openrouter.ai/api/v1/chat/completions');
+  xhr.send('{}');
+  await done;
+  const parsed = JSON.parse(xhr.responseText);
+  assert(parsed.error && parsed.error.code === 401, 'JSON should pass through, got ' + JSON.stringify(parsed));
+});
+
+// T14: data:[DONE] without space is recognized
+test('T14 DONE marker without space', async (env) => {
+  const resp = await env.win.fetch('https://api.literouter.com/v1/chat/completions', { method: 'POST', body: '{}' });
+  const text = await readStream(resp);
+  const expected = 'data: {"choices":[{"delta":{"content":"x"}}]}\n\ndata:[DONE]\n\n';
+  assert(text === expected, 'stream should end at space-less DONE, got ' + JSON.stringify(text));
+});
+
+/* ------------------------------------------------------------- runner */
+
+const scenarios = [
+  {
+    name: 'streaming-success',
+    plan: [[
+      { type: 'progress', text: SSE_A },
+      { type: 'progress', text: SSE_B },
+      { type: 'load', textExtra: SSE_DONE },
+    ]],
+  },
+  {
+    name: 'http-error',
+    plan: [[
+      { type: 'load', status: 429, headers: 'content-type: application/json\r\n', textExtra: '{"error":{"message":"rate limited"}}' },
+    ]],
+  },
+  {
+    name: 'retry-then-success',
+    plan: [
+      [{ type: 'error' }],
+      [{ type: 'load' }],
+    ],
+  },
+  {
+    name: 'always-error',
+    plan: [
+      [{ type: 'error' }],
+      [{ type: 'error' }],
+    ],
+  },
+  {
+    name: 'no-space-done',
+    plan: [[
+      { type: 'progress', text: 'data: {"choices":[{"delta":{"content":"x"}}]}\n\n' },
+      { type: 'load', textExtra: 'data:[DONE]\n\n' },
+    ]],
+  },
+  {
+    name: 'plain-text',
+    plan: [[
+      { type: 'load', headers: 'content-type: text/plain\r\n', textExtra: 'just text' },
+    ]],
+  },
+  {
+    name: 'json-error-object',
+    plan: [[
+      { type: 'load', status: 401, headers: 'content-type: application/json\r\n', textExtra: '{"error":{"code":401}}' },
+    ]],
+  },
+];
+
+function scenarioFor(testName) {
+  switch (testName) {
+    case 'T6 HTTP error status + error body passthrough': return 'http-error';
+    case 'T7 transport error -> retry -> success': return 'retry-then-success';
+    case 'T8 persistent transport error -> TypeError': return 'always-error';
+    case 'T12 plain text wrapped': return 'plain-text';
+    case 'T13 JSON passthrough on XHR': return 'json-error-object';
+    case 'T14 DONE marker without space': return 'no-space-done';
+    default: return 'streaming-success';
+  }
+}
+
+(async () => {
+  let pass = 0, fail = 0;
+  for (const t of tests) {
+    const gmCfg = { plan: scenarios.find(s => s.name === scenarioFor(t.name)).plan, delay: 5 };
+    const env = makeEnv(gmCfg);
+    env.win.__gmCfg = gmCfg;
+    try {
+      await t.fn(env);
+      pass++;
+      console.log('  PASS  ' + t.name);
+    } catch (e) {
+      fail++;
+      console.log('  FAIL  ' + t.name + '\n        ' + e.message);
+    }
+    env.cleanup();
+    await new Promise(r => setTimeout(r, 30)); // let stray timers settle
+  }
+  console.log(`\n${pass} passed, ${fail} failed  (${path.basename(SCRIPT_PATH)})`);
+  process.exit(fail ? 1 : 0);
+})();

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="JanitorAI CORS and CSP Bypass logo">
+  <defs>
+    <linearGradient id="jcbBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#17153a"/>
+      <stop offset="1" stop-color="#2a1b4d"/>
+    </linearGradient>
+    <linearGradient id="jcbShield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8f7bff"/>
+      <stop offset="1" stop-color="#4f9cff"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#jcbBg)" stroke="#5a4fd8" stroke-width="2"/>
+  <path d="M32 9 L51 16.5 V30 C51 42.5 43 50.8 32 56 C21 50.8 13 42.5 13 30 V16.5 Z" fill="none" stroke="url(#jcbShield)" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M35.5 17 L23.5 34 H30.5 L27.5 47 L41.5 28.5 H33.5 Z" fill="#ffd76a" stroke="#17153a" stroke-width="1"/>
+  <path d="M18.5 23 L21 25.5 M45.5 23 L43 25.5 M18.5 37 L21.5 35.5 M45.5 37 L42.5 35.5" stroke="#8f7bff" stroke-width="2" stroke-linecap="round" opacity="0.9"/>
+</svg>
