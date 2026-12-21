@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         JanitorAI CORS & CSP Bypass
 // @namespace    bassline.corsfix.nim
-// @version      8.0.1
-// @description  Routes AI-provider requests from janitorai.com through the userscript manager's privileged HTTP client, so CORS and CSP never block them. Streaming preserved.
+// @version      8.0.2
+// @description  Unblocks direct AI-provider connections on JanitorAI (OpenRouter, Literouter, Gemini, NVIDIA NIM, Ollama) by routing them through your userscript manager, where CORS and CSP don't apply. Streaming, retries and real error messages included. Zero setup.
 // @author       AmenTheRock
 // @license      MIT
 // @updateURL    https://raw.githubusercontent.com/AmenTheRock/janitorai-cors-csp-bypass/main/janitorai-cors-csp-bypass.user.js
@@ -37,7 +37,7 @@
   var NativeXHR = win.XMLHttpRequest;
   var NativeFetch = win.fetch;
 
-  var TAG = '[CORS/CSP Bypass v8.0.1]';
+  var TAG = '[CORS/CSP Bypass v8.0.2]';
 
   // ------------------------------------------------------------------
   // Logo (also registered as the manager icon via @icon above).

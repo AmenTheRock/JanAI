@@ -1,5 +1,11 @@
 # Changelog
 
+## 8.0.2 — 2026-12-22
+
+### Changed
+- Friendlier `@description` for the Greasy Fork listing; version bumped so the listing can sync it.
+- README: Greasy Fork install option and badges, plainer prose, troubleshooting tag updated to v8.0.2.
+
 ## 8.0.1 — 2026-12-22
 
 ### Added
