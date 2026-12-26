@@ -1,5 +1,14 @@
 # Changelog
 
+## 10.8.3 — 2026-12-26
+
+### Fixed
+- `@description` shortened to 489 characters — Greasy Fork caps the script
+  description at 500, which blocked relinking the listing to the canonical
+  `janai-plus.user.js` after the repository rename.
+- Header URLs (`@updateURL`, `@downloadURL`, `@homepageURL`, `@supportURL`)
+  now point at the renamed `AmenTheRock/JanAI` repository.
+
 ## 10.8.2 — 2026-12-26
 
 ### Changed

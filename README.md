@@ -4,8 +4,8 @@
 
 # JanAI+
 
-[![Greasy Fork](https://img.shields.io/greasyfork/v/612265)](https://greasyfork.org/en/scripts/612265-janitorai-cors-csp-bypass)
-[![Installs](https://img.shields.io/greasyfork/dt/612265)](https://greasyfork.org/en/scripts/612265-janitorai-cors-csp-bypass)
+[![Greasy Fork](https://img.shields.io/greasyfork/v/612265)](https://greasyfork.org/en/scripts/612265-janai)
+[![Installs](https://img.shields.io/greasyfork/dt/612265)](https://greasyfork.org/en/scripts/612265-janai)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 The JanitorAI power suite. It started life as a CORS/CSP bypass for custom
@@ -87,11 +87,11 @@ You need a userscript manager first: [Tampermonkey](https://www.tampermonkey.net
 (recommended), [Violentmonkey](https://violentmonkey.github.io/), or Greasemonkey 4+.
 
 - **GitHub** (always current):
-  open [janai-plus.user.js](https://raw.githubusercontent.com/AmenTheRock/janitorai-cors-csp-bypass/main/janai-plus.user.js)
+  open [janai-plus.user.js](https://raw.githubusercontent.com/AmenTheRock/JanAI/main/janai-plus.user.js)
   and your manager offers the install. The script declares its raw GitHub
   location, so installs check for updates automatically.
 - **Greasy Fork**: the
-  [listing](https://greasyfork.org/en/scripts/612265-janitorai-cors-csp-bypass)
+  [listing](https://greasyfork.org/en/scripts/612265-janai)
   syncs from this repo and can briefly lag a version behind while its check
   runs; GitHub is always current.
 
