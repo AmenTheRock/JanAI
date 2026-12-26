@@ -1,5 +1,12 @@
 # Changelog
 
+## 10.8.1 — 2026-12-26
+
+### Fixed
+- The mascot's name is Jan. The logo's `aria-label`, the `@icon` data URI,
+  `assets/mascot.svg` and the README all say Jan now (v10.8.0 shipped a
+  placeholder name in the logo metadata).
+
 ## 10.8.0 — 2026-12-26 (JanAI+: the utility-belt upgrade)
 
 The CORS/CSP bypass grew into the complete JanitorAI power suite, and the
@@ -39,7 +46,7 @@ core; everything below is layered on top of it.
   deleted/privated filter, mobile keyboard fix, FAB dims while typing.
 - **Notification sounds** (Web Audio), token counter, empty send (`>`).
 - **Tabbed settings panel** (chat / tools / lore / export / site / api) and a
-  draggable mascot FAB (Alt+J). The logo is now the Agetha mascot throughout.
+  draggable mascot FAB (Alt+J). The logo is now the Jan mascot throughout.
 
 ### Changed
 - Script renamed and rebranded to JanAI+; new file name `janai-plus.user.js`

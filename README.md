@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/mascot.svg" width="128" alt="JanAI+ Agetha mascot" />
+  <img src="assets/mascot.svg" width="128" alt="JanAI+ Jan mascot" />
 </div>
 
 # JanAI+
@@ -12,9 +12,6 @@ The JanitorAI power suite. It started life as a CORS/CSP bypass for custom
 AI-provider connections and grew into a full belt of tools for chatting,
 writing, exporting and making the site behave. One script, one settings
 panel, everything optional and local.
-
-The mascot is Agetha. She is the panel and floating-button logo, and there is
-no separate classic logo to fall back to: she *is* JanAI+.
 
 ## What's inside
 
@@ -97,7 +94,7 @@ You need a userscript manager first: [Tampermonkey](https://www.tampermonkey.net
   [listing](https://greasyfork.org/en/scripts/612265-janitorai-cors-csp-bypass)
   is being brought up to the v10 line; until it catches up, install from GitHub.
 
-After installing, hard-reload JanitorAI (Ctrl+Shift+R). A small Agetha button
+After installing, hard-reload JanitorAI (Ctrl+Shift+R). A small Jan button
 appears in the corner; the panel opens with Alt+J or a click.
 
 ## The panel
