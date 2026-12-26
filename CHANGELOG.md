@@ -1,5 +1,14 @@
 # Changelog
 
+## 10.8.2 — 2026-12-26
+
+### Changed
+- Version bump, no feature changes: Greasy Fork only pulls a listing forward
+  when the version number rises above what it already serves.
+- The legacy `janitorai-cors-csp-bypass.user.js` now mirrors
+  `janai-plus.user.js` at the same version, so installs and the Greasy Fork
+  listing that still track the old file name receive the v10 line.
+
 ## 10.8.1 — 2026-12-26
 
 ### Fixed

@@ -92,7 +92,8 @@ You need a userscript manager first: [Tampermonkey](https://www.tampermonkey.net
   location, so installs check for updates automatically.
 - **Greasy Fork**: the
   [listing](https://greasyfork.org/en/scripts/612265-janitorai-cors-csp-bypass)
-  is being brought up to the v10 line; until it catches up, install from GitHub.
+  syncs from this repo and can briefly lag a version behind while its check
+  runs; GitHub is always current.
 
 After installing, hard-reload JanitorAI (Ctrl+Shift+R). A small Jan button
 appears in the corner; the panel opens with Alt+J or a click.
