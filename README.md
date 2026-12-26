@@ -1,86 +1,147 @@
-<p align="center">
-  <img src="assets/logo.svg" width="128" alt="JanitorAI CORS and CSP Bypass logo">
-</p>
+<div align="center">
+  <img src="assets/mascot.svg" width="128" alt="JanAI+ Agetha mascot" />
+</div>
 
-# JanitorAI CORS & CSP Bypass
+# JanAI+
 
 [![Greasy Fork](https://img.shields.io/greasyfork/v/612265)](https://greasyfork.org/en/scripts/612265-janitorai-cors-csp-bypass)
 [![Installs](https://img.shields.io/greasyfork/dt/612265)](https://greasyfork.org/en/scripts/612265-janitorai-cors-csp-bypass)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-A userscript that lets custom AI-provider connections work inside [janitorai.com](https://janitorai.com) without being blocked by the browser's CORS or CSP rules.
+The JanitorAI power suite. It started life as a CORS/CSP bypass for custom
+AI-provider connections and grew into a full belt of tools for chatting,
+writing, exporting and making the site behave. One script, one settings
+panel, everything optional and local.
 
-When JanitorAI talks directly to an AI provider (Literouter, OpenRouter, NVIDIA, Gemini, Ollama), the browser normally rejects the request: the provider doesn't send the cross-origin permissions that JanitorAI's Content Security Policy expects. This script reroutes exactly those requests through your userscript manager's privileged HTTP client, which is exempt from both CORS and CSP. Streaming responses still arrive token by token, like a native connection.
+The mascot is Agetha. She is the panel and floating-button logo, and there is
+no separate classic logo to fall back to: she *is* JanAI+.
 
-Everything else stays untouched: JanitorAI's own API calls, Cloudflare checks, analytics, payments.
+## What's inside
 
-## Features
-
-- CORS bypass for the whitelisted AI endpoints listed below
-- CSP bypass, because the requests leave the page through the userscript manager, so JanitorAI's Content Security Policy never applies to them
-- Streaming preserved: server-sent events are forwarded chunk by chunk, not buffered, and the stop button works
-- Real error statuses: 401/429/500 from the provider reach the page as-is, with the error body readable
-- One automatic retry on transient transport failures
-- Debug logging, toggleable from the userscript menu; the setting is remembered
-- Zero configuration. Install it and it works
-
-## Supported endpoints
+**Connections (the original bypass, still the core).** When JanitorAI talks
+directly to an AI provider, the browser normally rejects the request because
+the provider doesn't send the cross-origin permissions the site's Content
+Security Policy expects. JanAI+ reroutes exactly those requests through your
+userscript manager, which is exempt from both CORS and CSP. Streaming still
+arrives token by token, the stop button works, and real error statuses
+(401/429/500) reach the page with their bodies readable. JanitorAI's own
+traffic, Cloudflare checks, analytics and payments are untouched.
 
 | Provider | Endpoint |
 | --- | --- |
-| Literouter | `api.literouter.com` |
 | OpenRouter | `openrouter.ai` |
-| NVIDIA NIM | `integrate.api.nvidia.com` |
+| Literouter | `literouter.com` |
 | Google Gemini | `generativelanguage.googleapis.com` |
+| NVIDIA NIM | `integrate.api.nvidia.com` |
 | Ollama | `ollama.com` |
+| Z.ai | `api.z.ai` |
+| NanoGPT | `api.nano-gpt.com` |
+| Agnes AI | `apihub.agnes-ai.com` |
 
-Any other domain, including janitorai.com itself, is ignored.
+Add your own hosts in the API tab (one per line or comma-separated); the
+script also asks you to add a matching `@connect` line when you edit the
+header. An optional key pool rotates Bearer keys automatically on 429/401/402:
+paste backups into the API tab and quota walls stop interrupting a session.
+
+**Reliability.** A React hydration guard and fiber bridge keep the tools from
+firing before the app is ready. Auto-retry backs off exponentially on API
+errors (bounded, cancellable, with a delay and attempt cap you set). F1
+conditionally rerolls replies that come back under a character floor you set.
+Recovery keeps the last 25 user and 25 bot messages of every chat in IndexedDB,
+drafts restore unsent text after a reload, and the Think Vault preserves
+`<think>` reasoning blocks the site would otherwise discard on refresh.
+
+**Writing tools.** Auto-Summary automates the native Chat Memory prompt after
+you send a message (threshold configurable, per-chat and per-character
+overrides). The message cleaner strips XML tags, prompt leaks, `*---*`
+separators and `<system>` blocks on export or on demand, with four styles
+(classic, bold narrative, bold dialogue, plain). Every message gets an inline
+copy/clean bar, the composer counts tokens, and empty send turns `>` into a
+blank user turn.
+
+**Lorebooks.** SillyTavern World Info JSON files inject into the prompt when
+their keys match the recent conversation, with a character budget, scan
+depth, recursion passes and injection position (system prompt or before the
+last message) you control. A prompt linter flags obvious formatting problems,
+and the Prompt Inspector (Alt+I) shows exactly what gets sent.
+
+**Export.** Character Cards export as V2 `.png` (JSON embedded in a tEXt
+chunk, CRC32 computed in pure JS with no server and no library), V2 `.json`,
+or a readable `.txt`. The Character Viewer shows real line breaks, the avatar,
+tags, stats, a token breakdown, and recovers hidden definitions through
+`/generateAlpha` when the proxy is enabled. Chats export as Markdown, JSON,
+SillyTavern `.jsonl`, or plain text.
+
+**Site & interface.** Ad and upsell blocker, wide chat column (up to 1400px),
+OLED pure-black mode, thin purple scrollbar, hide the continue row, the AI
+disclaimer, or media in bot bios. Notification links open for real (through
+React's fiber, not the broken redirect), a tag blacklist dims or hides bots
+you're not interested in, and the My Chats page gets a deleted/privated
+filter. The floating button is draggable, dims while you type, and lifts
+itself above the virtual keyboard on mobile. Notification sounds chime on
+finish or error.
+
+Per-chat scratchpad Notes (Alt+N) and NPC cards live in IndexedDB, so they
+survive reloads.
 
 ## Installation
 
-You need a userscript manager first:
+You need a userscript manager first: [Tampermonkey](https://www.tampermonkey.net/)
+(recommended), [Violentmonkey](https://violentmonkey.github.io/), or Greasemonkey 4+.
 
-- [Tampermonkey](https://www.tampermonkey.net/) (Chrome, Edge, Firefox, Safari), recommended
-- [Violentmonkey](https://violentmonkey.github.io/) (Chrome, Firefox)
+- **GitHub** (always current):
+  open [janai-plus.user.js](https://raw.githubusercontent.com/AmenTheRock/janitorai-cors-csp-bypass/main/janai-plus.user.js)
+  and your manager offers the install. The script declares its raw GitHub
+  location, so installs check for updates automatically.
+- **Greasy Fork**: the
+  [listing](https://greasyfork.org/en/scripts/612265-janitorai-cors-csp-bypass)
+  is being brought up to the v10 line; until it catches up, install from GitHub.
 
-Then install from either source:
+After installing, hard-reload JanitorAI (Ctrl+Shift+R). A small Agetha button
+appears in the corner; the panel opens with Alt+J or a click.
 
-- **Greasy Fork** (preferred, cleanest updates): open [the script page](https://greasyfork.org/en/scripts/612265-janitorai-cors-csp-bypass) and click Install.
-- **GitHub**: open [janitorai-cors-csp-bypass.user.js](https://raw.githubusercontent.com/AmenTheRock/janitorai-cors-csp-bypass/main/janitorai-cors-csp-bypass.user.js), and your manager will offer the install.
+## The panel
 
-After installing, hard-reload JanitorAI (Ctrl+Shift+R).
+Six tabs, everything remembered between visits:
 
-To update later, just open the same link again; the manager offers an upgrade to the newer version. GitHub installs check `raw.githubusercontent.com` on their own schedule. The Greasy Fork listing is kept in sync with this repository.
+| Tab | What lives there |
+| --- | --- |
+| **chat** | Auto-retry, recovery, drafts, notification sounds, token counter, inline copy/clean, F1 reroll |
+| **tools** | Auto-Summary and its per-chat / per-character overrides, message cleaner style, Think Vault |
+| **lore** | World Info options, scan depth, budget, recursion, injection position |
+| **export** | Character Card V2 exports, Character Viewer, chat exports |
+| **site** | Ad blocker, wide/OLED/scrollbar, hides, tag blacklist, mobile fixes |
+| **api** | Key pool, custom proxy hosts, debug logging, logo |
 
-## Using it
-
-There is nothing to configure. The userscript menu (Tampermonkey icon while on janitorai.com) offers two commands:
-
-- Toggle debug logging: writes detailed request/response logs to the browser console (F12). The setting is remembered between sessions.
-- Show script logo: opens the SVG logo.
+The userscript menu (Tampermonkey icon on janitorai.com) mirrors the quick
+actions: open the panel (Alt+J), summarize now (Alt+S), notes (Alt+N), NPC
+cards, lorebooks, prompt inspector (Alt+I), think vault (Alt+T), export card
+PNG or chat JSONL, and reset the FAB position.
 
 ## Troubleshooting
 
-Open the browser console (F12) and look for lines starting with `[CORS/CSP Bypass v8.0.2]`.
+Open the console (F12) and look for lines starting with `[JanAI+]`.
 
 | Symptom | Likely cause and fix |
 | --- | --- |
-| `A network error occurred...` in chat, console shows a transport failure with an empty payload | The userscript manager blocked the domain. Reinstall the script so the `@connect` grants are picked up, and allow the domain when asked. |
-| Provider error in the chat UI (401, 429, invalid key, model not found) | That is the provider's real response passing through. Fix the key, model or quota in JanitorAI's connection settings. |
-| Nothing in the console at all | The script is not running. Check that it is enabled for `janitorai.com` and that the page was reloaded after install. |
-| Site features (login, Cloudflare check, payments) breaking | Should not happen, those are explicitly excluded. If it does, please open an issue. |
-
-## Adding an endpoint (advanced)
-
-To route another provider, edit the script and add the domain in two places: the `@connect` block in the header, and the whitelist inside `isTargetUrl`. Keep the entry as narrow as possible, a single domain rather than a wildcard. Reload the page after editing.
+| `A network error occurred...`, console shows a transport failure with an empty payload | The userscript manager blocked the domain. Reinstall so the `@connect` grants are picked up, and allow the domain when asked. |
+| Provider error in the chat UI (401, 429, invalid key, model not found) | That's the provider's real response passing through. Fix the key, model or quota in JanitorAI's connection settings, or let the key pool rotate. |
+| Nothing in the console at all | The script isn't running. Check it's enabled for `janitorai.com` and the page was reloaded after install. |
+| Site features (login, Cloudflare, payments) breaking | Should not happen; they're explicitly excluded. If it does, open an issue. |
 
 ## Privacy
 
-The script runs entirely in your browser. It collects nothing and sends nothing to anyone. Your API keys and tokens go only from your browser to the provider you configured in JanitorAI. All source is readable; there is no minification, no obfuscation, no external code.
+The script runs entirely in your browser. It collects nothing and sends
+nothing to anyone: your keys and tokens travel only from your browser to the
+providers you configured. The source is readable end to end: no
+minification, no obfuscation, no external code.
 
 ## Disclaimer
 
-This script changes how your own browser talks to third-party APIs on your own account. It does not attack, scrape or bypass JanitorAI's authentication. You are responsible for complying with JanitorAI's terms of service and your provider's usage rules.
+This script changes how your own browser talks to third-party APIs on your
+own account. It does not attack, scrape or bypass JanitorAI's authentication.
+You are responsible for complying with JanitorAI's terms of service and your
+provider's usage rules.
 
 ## License
 

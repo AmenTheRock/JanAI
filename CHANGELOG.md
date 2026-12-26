@@ -1,5 +1,51 @@
 # Changelog
 
+## 10.8.0 — 2026-12-26 (JanAI+: the utility-belt upgrade)
+
+The CORS/CSP bypass grew into the complete JanitorAI power suite, and the
+script renamed to **JanAI+** (`janai-plus.user.js`). The bypass stays the
+core; everything below is layered on top of it.
+
+### Added
+- **Providers:** z.ai, NanoGPT and Agnes AI join OpenRouter, Literouter,
+  Gemini, NVIDIA NIM and Ollama on the reroute list; custom proxy hosts can
+  be added from the API tab.
+- **API key pool** with auto-swap on HTTP 429/401/402 (rotate through
+  backup Bearer keys instead of hitting a quota wall).
+- **React hydration guard & fiber bridge** so tools wait for the app to be
+  ready and can drive real UI actions.
+- **Auto-Summary** — automates the native Chat Memory prompt after you send,
+  with per-chat and per-character overrides.
+- **Bounded Auto-Retry** with exponential backoff (delay and attempt caps in
+  the panel) and **F1 conditional reroll** for replies under a character floor.
+- **Message recovery** (last 25 user + 25 bot messages, IndexedDB) and
+  **auto-save drafts** for unsent text.
+- **Think Vault** — preserves and restores `<think>` / reasoning blocks the
+  site discards on reload.
+- **Message cleaner** — strip XML, prompt leaks, `*---*` separators; four
+  export styles (classic, bold narrative, bold dialogue, plain) plus an
+  inline copy/clean bar under each message.
+- **Lorebook injector** — SillyTavern World Info with character budget, scan
+  depth, recursion passes and injection position; prompt linter and Prompt
+  Inspector (Alt+I).
+- **Character Card V2 export** — `.png` with embedded JSON (pure-JS tEXt +
+  CRC32), `.json`, readable `.txt`; Character Viewer with token breakdown and
+  hidden-definition recovery via `/generateAlpha`.
+- **Chat export** — Markdown, JSON, SillyTavern `.jsonl`, TXT.
+- **Per-chat Notes (Alt+N) and NPC cards**, stored in IndexedDB.
+- **Site fixes:** ad/promo blocker, wide chat (1400px), OLED pure black,
+  thin scrollbar, hide continue row / AI disclaimer / description media, real
+  notification links (React fiber), tag blacklist (dim/hide), My Chats
+  deleted/privated filter, mobile keyboard fix, FAB dims while typing.
+- **Notification sounds** (Web Audio), token counter, empty send (`>`).
+- **Tabbed settings panel** (chat / tools / lore / export / site / api) and a
+  draggable mascot FAB (Alt+J). The logo is now the Agetha mascot throughout.
+
+### Changed
+- Script renamed and rebranded to JanAI+; new file name `janai-plus.user.js`
+  (the legacy `janitorai-cors-csp-bypass.user.js` remains in the repo for
+  existing installs).
+
 ## 8.0.2 — 2026-12-22
 
 ### Changed
