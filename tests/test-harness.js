@@ -428,6 +428,74 @@ test('T21 non-preset host stays native', async (env) => {
   assert(env.nativeFetchCalls.length === 1, 'unknown host must not be intercepted');
 });
 
+// T22: Anthropic request translation — OpenAI body → /v1/messages with x-api-key
+test('T22 anthropic request translation', async (env) => {
+  const OPENAI_BODY = JSON.stringify({
+    model: 'claude-sonnet-4-5',
+    messages: [
+      { role: 'system', content: 'You are a storyteller.' },
+      { role: 'user', content: 'hi' },
+      { role: 'assistant', content: 'hey' },
+      { role: 'user', content: 'go on' },
+      { role: 'user', content: 'and more' },
+    ],
+    stream: false, max_tokens: 1234, temperature: 0.8, stop: ['###'],
+  });
+  const resp = await env.win.fetch('https://api.anthropic.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer sk-ant-test123', 'content-type': 'application/json' },
+    body: OPENAI_BODY,
+  });
+  const text = await readStream(resp);
+  const call = env.win.__gmCfg.calls[0];
+  assert(call.url === 'https://api.anthropic.com/v1/messages', 'URL rewritten to /v1/messages, got ' + call.url);
+  assert(call.headers['x-api-key'] === 'sk-ant-test123', 'x-api-key set from Bearer token');
+  assert(!call.headers.Authorization && !call.headers.authorization, 'authorization must not leak to Anthropic');
+  assert(call.headers['anthropic-version'] === '2023-06-01', 'anthropic-version header set');
+  const sent = JSON.parse(call.data);
+  assert(sent.system === 'You are a storyteller.', 'system role folded into system param');
+  assert(sent.messages.length === 3, 'consecutive user turns merged, got ' + JSON.stringify(sent.messages));
+  assert(sent.messages[0].role === 'user' && sent.messages[2].content === 'go on\n\nand more', 'alternating roles + merged content');
+  assert(sent.max_tokens === 1234 && sent.stop_sequences.join() === '###' && sent.temperature === 0.8, 'sampling params mapped');
+  // response side: non-stream Anthropic JSON → OpenAI completion
+  const out = JSON.parse(text);
+  assert(out.choices[0].message.content === 'Hi there', 'Anthropic JSON translated to OpenAI completion');
+  assert(out.usage && out.usage.total_tokens === 15, 'usage mapped');
+});
+
+// T23: Anthropic SSE stream → OpenAI SSE chunks (fetch path)
+test('T23 anthropic stream translation', async (env) => {
+  const resp = await env.win.fetch('https://api.anthropic.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer sk-ant-x', 'content-type': 'application/json' },
+    body: JSON.stringify({ model: 'claude-sonnet-4-5', messages: [{ role: 'user', content: 'hi' }], stream: true }),
+  });
+  const text = await readStream(resp);
+  assert(text.includes('"delta":{"content":"Hello"}'), 'text_delta became OpenAI delta, got ' + text);
+  assert(text.includes('"delta":{"content":" there"}'), 'second delta streamed');
+  assert(text.includes('"finish_reason":"stop"'), 'end_turn mapped to finish_reason stop');
+  assert(text.trimEnd().endsWith('data: [DONE]'), 'stream terminated with [DONE]');
+  // every emitted line parses as OpenAI chunk JSON
+  for (const line of text.split('\n')) {
+    if (!line.startsWith('data: ') || line === 'data: [DONE]') continue;
+    const j = JSON.parse(line.slice(6));
+    assert(j.choices && j.choices[0] && j.choices[0].delta, 'translated chunk shape');
+  }
+});
+
+// T24: Anthropic via XHR — full response translated to OpenAI JSON
+test('T24 anthropic XHR response translation', async (env) => {
+  const xhr = new env.win.XMLHttpRequest();
+  const done = new Promise((res) => { xhr.onload = res; });
+  xhr.open('POST', 'https://api.anthropic.com/v1/chat/completions');
+  xhr.send(JSON.stringify({ model: 'claude-sonnet-4-5', messages: [{ role: 'user', content: 'hi' }] }));
+  await done;
+  const parsed = JSON.parse(xhr.responseText);
+  assert(parsed.choices[0].message.content === 'Hi there', 'XHR response translated, got ' + xhr.responseText);
+  const call = env.win.__gmCfg.calls[0];
+  assert(call.url.endsWith('/v1/messages'), 'XHR URL rewritten too, got ' + call.url);
+});
+
 /* ------------------------------------------------------------- runner */
 
 const scenarios = [
@@ -478,6 +546,24 @@ const scenarios = [
       { type: 'load', status: 401, headers: 'content-type: application/json\r\n', textExtra: '{"error":{"code":401}}' },
     ]],
   },
+  {
+    name: 'anthropic-stream',
+    plan: [[
+      { type: 'progress', text: 'event: message_start\ndata: {"type":"message_start","message":{"model":"claude-sonnet-4-5","usage":{"input_tokens":10}}}\n\n' },
+      { type: 'progress', text: 'event: content_block_start\ndata: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}\n\n' },
+      { type: 'progress', text: 'event: content_block_delta\ndata: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Hello"}}\n\n' },
+      { type: 'progress', text: 'event: content_block_delta\ndata: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" there"}}\n\n' },
+      { type: 'progress', text: 'event: message_delta\ndata: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":7}}\n\n' },
+      { type: 'progress', text: 'event: message_stop\ndata: {"type":"message_stop"}\n\n' },
+      { type: 'load', textExtra: '' },
+    ]],
+  },
+  {
+    name: 'anthropic-nonstream',
+    plan: [[
+      { type: 'load', headers: 'content-type: application/json\r\n', textExtra: '{"id":"msg_1","type":"message","role":"assistant","model":"claude-sonnet-4-5","content":[{"type":"text","text":"Hi there"}],"stop_reason":"end_turn","usage":{"input_tokens":10,"output_tokens":5}}' },
+    ]],
+  },
 ];
 
 function scenarioFor(testName) {
@@ -488,6 +574,9 @@ function scenarioFor(testName) {
     case 'T12 plain text wrapped': return 'plain-text';
     case 'T13 JSON passthrough on XHR': return 'json-error-object';
     case 'T14 DONE marker without space': return 'no-space-done';
+    case 'T22 anthropic request translation': return 'anthropic-nonstream';
+    case 'T23 anthropic stream translation': return 'anthropic-stream';
+    case 'T24 anthropic XHR response translation': return 'anthropic-nonstream';
     default: return 'streaming-success';
   }
 }

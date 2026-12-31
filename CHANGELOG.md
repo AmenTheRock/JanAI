@@ -1,5 +1,39 @@
 # Changelog
 
+## 10.11.0 — 2026-12-31
+
+### Added
+- **Anthropic (Claude) preset with full protocol translation.** Anthropic's
+  Messages API doesn't speak the OpenAI chat format JanitorAI's proxy mode
+  sends, so requests to `api.anthropic.com` are now adapted both ways:
+  - URL rewritten to `/v1/messages` (whatever `/v1/...` path is configured);
+  - `Authorization: Bearer …` mapped to `x-api-key`, `anthropic-version:
+    2023-06-01` added (an existing value is kept);
+  - OpenAI body → Anthropic body: system/developer messages fold into the
+    `system` parameter, consecutive same-role turns merge (Anthropic requires
+    strict user/assistant alternation and a user-first history), `max_tokens`
+    enforced (Anthropic requires it; defaults 8192, clamped to 128000),
+    `stop` → `stop_sequences`, temperature/top_p passthrough, unknown OpenAI
+    fields dropped;
+  - responses translated back: Anthropic JSON → OpenAI completion (usage
+    mapped from input/output tokens) and Anthropic SSE → OpenAI SSE chunks
+    (`text_delta` → `delta.content`), with `end_turn`/`max_tokens` mapped to
+    OpenAI `finish_reason`s; error bodies pass through readable;
+  - translation runs per transport attempt after key rotation, so the key
+    pool works for `x-api-key` too; `thinking_delta` events surface as
+    `delta.reasoning_content`, which the Think Vault captures.
+- Works on both transports (fetch streaming and XHR) and on both streaming
+  and non-streaming requests. Paste `https://api.anthropic.com/v1/chat/completions`
+  and an `sk-ant-…` key into JanitorAI's proxy config and it just works.
+- Explicit `@connect api.anthropic.com` grant.
+
+### Changed
+- Preset catalog is now 29 hosts; `@description` updated (still ≤ 500 chars
+  for Greasy Fork).
+- Test harness: three new end-to-end tests assert the request rewrite (URL,
+  auth header, body shape) and both response translations — streaming SSE and
+  non-streaming JSON — on fetch and XHR paths (24 tests).
+
 ## 10.10.0 — 2026-12-31
 
 ### Added

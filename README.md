@@ -43,6 +43,7 @@ traffic, Cloudflare checks, analytics and payments are untouched.
 | Zukijourney | `api.zukijourney.com` |
 | AIHubMix | `aihubmix.com` |
 | DeepSeek | `api.deepseek.com` |
+| **Anthropic (Claude)** | `api.anthropic.com` — JanAI+ auto-translates OpenAI ↔ Anthropic format |
 | Cerebras | `api.cerebras.ai` |
 | Groq | `api.groq.com` |
 | Mistral | `api.mistral.ai` |
@@ -53,7 +54,7 @@ traffic, Cloudflare checks, analytics and payments are untouched.
 | Alibaba Qwen | `dashscope.aliyuncs.com` |
 | OpenAI | `api.openai.com` |
 
-All 28 hosts ship as **presets you can toggle individually** in the API tab —
+All 29 hosts ship as **presets you can toggle individually** in the API tab —
 the community routers and direct providers above were verified against public
 setup guides (December 2026). Self-hosted proxies (e.g. GeminiForJanitors on
 Render, Colab tunnels, a local LLM server) don't have fixed domains, so add
@@ -63,6 +64,17 @@ host…") or the custom-hosts field; the script validates the hostname and strip
 hosts that aren't in the header yet. An optional key pool rotates Bearer keys
 automatically on 429/401/402: paste backups into the API tab and quota walls
 stop interrupting a session.
+
+**Claude without a middleman.** Anthropic's Messages API doesn't speak the
+OpenAI format JanitorAI sends — different endpoint, auth header, body and
+streaming shapes. Paste `https://api.anthropic.com/v1/chat/completions` and
+your `sk-ant-…` key into JanitorAI's proxy config anyway: JanAI+ detects the
+host, rewrites the request to `/v1/messages` with `x-api-key` +
+`anthropic-version`, folds system prompts into the `system` parameter, merges
+turns into the alternating shape Anthropic requires, and translates both the
+streaming deltas and the final response back to OpenAI format. Streaming, the
+stop button, key-pool rotation (your pool keys become `x-api-key`s) and the
+Think Vault all work — JanitorAI just sees a well-behaved OpenAI endpoint.
 
 **Reliability.** A React hydration guard and fiber bridge keep the tools from
 firing before the app is ready. Auto-retry backs off exponentially on API
@@ -140,10 +152,11 @@ Six tabs, everything remembered between visits:
 | **lore** | World Info options, scan depth, budget, recursion, injection position |
 | **export** | Character Card V2 exports, Character Viewer, chat exports |
 | **site** | Ad blocker, wide/OLED/scrollbar, hides, tag blacklist, mobile fixes |
-| **api** | Proxy presets (28 toggleable hosts), key pool, custom proxy hosts, debug logging, logo |
+| **api** | Proxy presets (29 toggleable hosts incl. Claude), key pool, custom proxy hosts, debug logging, logo |
 
 The userscript menu (Tampermonkey icon on janitorai.com) mirrors the quick
-actions: open the panel (Alt+J), summarize now (Alt+S), notes (Alt+N), NPC
+actions: open the panel (Alt+J), add or remove a custom proxy host, open the
+proxy presets & API settings, summarize now (Alt+S), notes (Alt+N), NPC
 cards, lorebooks, prompt inspector (Alt+I), think vault (Alt+T), export card
 PNG or chat JSONL, and reset the FAB position.
 

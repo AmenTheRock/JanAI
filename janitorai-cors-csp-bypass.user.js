@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         JanAI+
 // @namespace    bassline.janai.plus
-// @version      10.10.0
-// @description  JanAI+ v10 — the JanitorAI power suite. CORS/CSP bypass for 28 proxies (Composite/Lucidity, Chutes, VoidAI, TokenReply, Nebula Block, MegaNova, Zukijourney, AIHubMix, OpenRouter, Literouter, Gemini, DeepSeek, Groq, Cerebras, NIM, Ollama, z.ai, NanoGPT, Agnes AI + custom hosts), key auto-swap, Auto-Retry, reroll, cleaner, drafts & recovery, Card V2 export, ST JSONL/MD/JSON/TXT, Think Vault, chat export, ad blocker, OLED mode. Auto-Summary deprecated — JanitorAI has native Automatic Memory now.
+// @version      10.11.0
+// @description  JanAI+ v10 — the JanitorAI power suite. CORS/CSP bypass for 29 proxies (Claude with auto format-translation, Composite/Lucidity, Chutes, VoidAI, Nebula Block, MegaNova, AIHubMix, OpenRouter, Gemini, DeepSeek, Groq, Cerebras, NIM, Ollama, z.ai, Agnes AI + custom hosts), key auto-swap, Auto-Retry, reroll, cleaner, drafts & recovery, Card V2 export, ST JSONL/MD/JSON/TXT, Think Vault, chat export, ad blocker, OLED mode. Auto-Summary deprecated — JanitorAI has native Automatic Memory now.
 // @author       AmenTheRock
 // @license      MIT
 // @updateURL    https://raw.githubusercontent.com/AmenTheRock/JanAI/main/janai-plus.user.js
@@ -33,6 +33,7 @@
 // @connect      api.zukijourney.com
 // @connect      aihubmix.com
 // @connect      api.deepseek.com
+// @connect      api.anthropic.com
 // @connect      api.cerebras.ai
 // @connect      api.groq.com
 // @connect      api.mistral.ai
@@ -70,7 +71,7 @@
   var NativeXHR = win.XMLHttpRequest;
   var NativeFetch = win.fetch;
 
-  var VER = '10.10.0';
+  var VER = '10.11.0';
   var TAG = '[JanAI+ v' + VER + ']';
 
   var LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="JanAI+ Jan mascot logo"><defs><linearGradient id="jan-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17153a"/><stop offset="1" stop-color="#2a1b4d"/></linearGradient><clipPath id="jan-clip"><rect x="2" y="2" width="60" height="60" rx="14"/></clipPath></defs><rect x="2" y="2" width="60" height="60" rx="14" fill="url(#jan-bg)"/><g clip-path="url(#jan-clip)"><path d="M11 42 L53 42 L53 64 L11 64 Z" fill="#21164a"/><path d="M0 40 Q4 46 8 52 L5 64 L0 64 Z" fill="#4e33b0"/><path d="M64 40 Q60 46 56 52 L59 64 L64 64 Z" fill="#4e33b0"/><path d="M8 64 L7 43 Q6 23 12 14 L52 14 Q58 23 57 43 L56 64 Z" fill="#f7e2dd"/><path d="M0 12 L9.5 12 Q7.5 28 9.5 46 Q4.5 44 1.5 36 L0 24 Z" fill="#6d52d6"/><path d="M64 12 L54.5 12 Q56.5 28 54.5 46 Q59.5 44 62.5 36 L64 24 Z" fill="#6d52d6"/><path d="M0 0 L64 0 L64 23 Q53 27 45 22 Q40 28 33.5 24 Q32 17 32 12 Q30.5 18 26 27 Q18 28 13 22 Q6 26 0 23 Z" fill="#8f7bff"/><path d="M18 0 L24 22 M46 0 L41 21" stroke="#2a1a66" stroke-width="0.9" stroke-linecap="round"/><path d="M0 0 L14 0 L11 12 L0 14 Z" fill="#5a4fd8"/><path d="M55 0 L64 0 L64 12 L57 11 Z" fill="#ffd76a"/><g transform="translate(45.5, 16) rotate(15)"><path d="M-7.5 3.2 L7.5 3.2" stroke="#ffd76a" stroke-width="1.6" stroke-linecap="round"/><path d="M-4 -2.6 L-4.8 -7 L-1 -4.5 A5.2 5.2 0 0 1 1 -4.5 L4.8 -7 L4 -2.6 A5.2 5.2 0 1 1 -4 -2.6 Z" fill="#17153a" stroke="#c4b5fd" stroke-width="0.95" stroke-linejoin="round"/><path d="M0.2 0.2 C1 0.2 1.1 -0.9 0.2 -1.1 C-1.1 -1.3 -1.7 0.2 -1.2 1.3 C-0.5 2.5 1.5 2.7 2.2 1.2 C2.9 -0.4 1.9 -2.4 -0.2 -2.6" fill="none" stroke="#ffffff" stroke-width="1" stroke-linecap="round"/></g><g transform="translate(19, 35.5) rotate(19)"><path d="M-6 0 L6 0 C6 7.6, -6 7.6, -6 0 Z" fill="#8f7bff" stroke="#24164d" stroke-width="1.45" stroke-linejoin="round"/></g><g transform="translate(45, 35.5) rotate(-19)"><path d="M-6 0 L6 0 C6 7.6, -6 7.6, -6 0 Z" fill="#8f7bff" stroke="#24164d" stroke-width="1.45" stroke-linejoin="round"/></g><g stroke="#ff5c93" stroke-width="1" stroke-linecap="round"><path d="M13 47.5 L14.7 45.4 M15.7 47.8 L17.4 45.7 M18.4 48.1 L20.1 46"/><path d="M43.9 48.1 L45.6 46 M46.6 47.8 L48.3 45.7 M49.3 47.5 L51 45.4"/></g><path d="M27 52.2 Q32 48.8 37 52.2" fill="none" stroke="#24164d" stroke-width="1.6" stroke-linecap="round"/></g><rect x="2" y="2" width="60" height="60" rx="14" fill="none" stroke="#5a4fd8" stroke-width="1.5"/></svg>';
@@ -1100,6 +1101,7 @@
     { id: 'aihubmix',    name: 'AIHubMix',                   hosts: ['aihubmix.com'],                             note: 'free models, zero-retention by default' },
     // Direct providers (OpenAI-compatible endpoints)
     { id: 'deepseek',    name: 'DeepSeek (official)',        hosts: ['api.deepseek.com'],                         note: 'paid, cheap' },
+    { id: 'claude',      name: 'Anthropic (Claude)',         hosts: ['api.anthropic.com'],                        note: 'paid; JanAI+ auto-translates to the Messages API' },
     { id: 'cerebras',    name: 'Cerebras',                   hosts: ['api.cerebras.ai'],                          note: 'free tier, very fast' },
     { id: 'groq',        name: 'Groq',                       hosts: ['api.groq.com'],                             note: 'free tier, fast' },
     { id: 'mistral',     name: 'Mistral',                    hosts: ['api.mistral.ai'],                           note: 'free tier available' },
@@ -1157,6 +1159,206 @@
     cfg.customHosts = next.join(',');
     saveCfg();
     toast('JanAI+: proxy host removed — ' + val);
+  }
+  // ---- Anthropic (Claude) protocol adapter -------------------------------
+  // JanitorAI's proxy mode speaks OpenAI chat format; Anthropic's Messages API
+  // does not (different URL, auth header, body and SSE shapes). Requests to
+  // api.anthropic.com are rewritten and translated both ways, so a paid
+  // Anthropic key can be pasted straight into JanitorAI's proxy config.
+  // Applied per transport attempt, AFTER key rotation touches the original
+  // headers, so pooled-key rotation works for x-api-key too.
+  function isAnthropicUrl(url) {
+    var m = /^(?:https?:)?\/\/([^/?#]+)/i.exec(String(url || ''));
+    return !!m && m[1].toLowerCase() === 'api.anthropic.com';
+  }
+  function anthropicMessagesUrl(u) {
+    var base = String(u || '').split('?')[0];
+    base = base.replace(/\/v1\/(?:chat\/completions|messages|complete)\/?$/i, '');
+    base = base.replace(/\/v1\/?$/i, '');
+    return base.replace(/\/+$/, '') + '/v1/messages';
+  }
+  function anthropicStopToFinish(stop) {
+    if (stop === 'max_tokens') return 'length';
+    if (stop === 'tool_use') return 'tool_calls';
+    if (stop === 'end_turn' || stop === 'stop_sequence') return 'stop';
+    return stop || null;
+  }
+  function translateAnthropicRequest(url, headers, bodyStr) {
+    if (!isAnthropicUrl(url)) return null;
+    var body = null;
+    try { body = typeof bodyStr === 'string' ? JSON.parse(bodyStr) : bodyStr; } catch (e) { body = null; }
+    if (!body || !Array.isArray(body.messages)) return { url: url, headers: headers, body: bodyStr }; // unknown shape — pass through
+    var outHeaders = {};
+    for (var hk in headers) {
+      var lk = hk.toLowerCase();
+      if (lk === 'authorization' || lk === 'x-api-key' || lk === 'anthropic-version' || lk === 'content-type') continue;
+      outHeaders[hk] = headers[hk];
+    }
+    var m = /^Bearer\s+(.+)$/i.exec(headers.authorization || '');
+    var key = m ? m[1] : (headers['x-api-key'] || '');
+    if (key) outHeaders['x-api-key'] = key;
+    outHeaders['anthropic-version'] = headers['anthropic-version'] || '2023-06-01';
+    outHeaders['content-type'] = 'application/json';
+
+    // OpenAI messages → Anthropic messages: system/developer fold into `system`,
+    // consecutive same-role turns merge (Anthropic wants strict alternation).
+    var sysParts = [];
+    var msgs = [];
+    for (var i = 0; i < body.messages.length; i++) {
+      var src = body.messages[i];
+      if (!src) continue;
+      var text = contentToText(src.content);
+      if (src.role === 'system' || src.role === 'developer') { if (text) sysParts.push(text); continue; }
+      var role = src.role === 'assistant' ? 'assistant' : 'user';
+      if (msgs.length && msgs[msgs.length - 1].role === role) {
+        if (text) msgs[msgs.length - 1].content += '\n\n' + text;
+      } else {
+        msgs.push({ role: role, content: text });
+      }
+    }
+    for (var j = 0; j < msgs.length; j++) if (!msgs[j].content) msgs[j].content = '(empty message)';
+    if (!msgs.length) msgs.push({ role: 'user', content: 'Start the roleplay.' });
+    if (msgs[0].role !== 'user') msgs.unshift({ role: 'user', content: '(Begin.)' });
+
+    var out = {
+      model: (typeof body.model === 'string' && body.model) ? body.model : 'claude-sonnet-4-5',
+      messages: msgs,
+      // Anthropic requires max_tokens; JanitorAI sends it in proxy config,
+      // but never leave it out — older models cap lower, clamp hard values.
+      max_tokens: (typeof body.max_tokens === 'number' && body.max_tokens > 0) ? Math.min(body.max_tokens, 128000) : 8192,
+      stream: !!body.stream
+    };
+    if (sysParts.length) out.system = sysParts.join('\n\n');
+    if (typeof body.temperature === 'number') out.temperature = body.temperature;
+    if (typeof body.top_p === 'number') out.top_p = body.top_p;
+    if (body.stop) out.stop_sequences = Array.isArray(body.stop) ? body.stop.filter(Boolean) : [String(body.stop)];
+    return { url: anthropicMessagesUrl(url), headers: outHeaders, body: JSON.stringify(out) };
+  }
+  function anthropicToOpenAI(obj) {
+    var text = '', think = '';
+    var blocks = Array.isArray(obj.content) ? obj.content : [];
+    for (var i = 0; i < blocks.length; i++) {
+      var b = blocks[i];
+      if (!b) continue;
+      if (b.type === 'text') text += b.text || '';
+      else if (b.type === 'thinking') think += b.thinking || '';
+    }
+    var msg = { role: 'assistant', content: text };
+    if (think) msg.reasoning_content = think;
+    var out = {
+      id: obj.id || 'chatcmpl-anthropic',
+      object: 'chat.completion',
+      created: Math.floor(Date.now() / 1000),
+      model: obj.model || '',
+      choices: [{ index: 0, message: msg, finish_reason: anthropicStopToFinish(obj.stop_reason) }]
+    };
+    if (obj.usage) {
+      out.usage = {
+        prompt_tokens: obj.usage.input_tokens || 0,
+        completion_tokens: obj.usage.output_tokens || 0,
+        total_tokens: (obj.usage.input_tokens || 0) + (obj.usage.output_tokens || 0)
+      };
+    }
+    return out;
+  }
+  // Aggregates a buffered Anthropic SSE transcript into message blocks (used by
+  // the XHR path, where the response only surfaces at load).
+  function collectAnthropicSSE(sseText) {
+    var agg = { content: [], model: '', usage: null };
+    var byIndex = {};
+    var lines = sseText.split(/[\r\n]+/);
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      if (line.indexOf('data:') !== 0) continue;
+      var payload = line.slice(5).trim();
+      if (!payload || payload === '[DONE]') continue;
+      var j = null;
+      try { j = JSON.parse(payload); } catch (e) { continue; }
+      if (j.type === 'message_start' && j.message) {
+        if (j.message.model) agg.model = j.message.model;
+        if (j.message.usage) agg.usage = j.message.usage;
+      } else if (j.type === 'content_block_start') {
+        var bt = j.content_block && j.content_block.type;
+        var block = bt === 'thinking' ? { type: 'thinking', thinking: '' } : (bt === 'text' ? { type: 'text', text: '' } : null);
+        if (block) { agg.content.push(block); byIndex[j.index] = block; }
+      } else if (j.type === 'content_block_delta') {
+        var target = byIndex[j.index] || (j.delta && j.delta.type === 'thinking_delta' ? agg.content[0] : agg.content[agg.content.length - 1]);
+        if (target && j.delta) {
+          if (j.delta.type === 'thinking_delta') target.thinking = (target.thinking || '') + (j.delta.thinking || '');
+          else if (j.delta.type === 'text_delta') target.text = (target.text || '') + (j.delta.text || '');
+        }
+      } else if (j.type === 'message_delta' && j.usage) {
+        agg.usage = agg.usage || {};
+        if (j.usage.output_tokens) agg.usage.output_tokens = j.usage.output_tokens;
+      }
+    }
+    return agg.content.length ? agg : null;
+  }
+  // Full-response translation (XHR path + non-streaming): Anthropic JSON or
+  // buffered SSE → OpenAI chat completion. Unknown shapes pass through.
+  function translateAnthropicResponse(raw) {
+    var trimmed = String(raw || '').trim();
+    if (!trimmed) return raw;
+    if (trimmed.charAt(0) === '{') {
+      try {
+        var obj = JSON.parse(trimmed);
+        if (obj.choices) return raw;                                            // already OpenAI-compatible
+        if (obj.type === 'error' || (obj.error && obj.error.type)) return raw;  // Anthropic error — status passthrough keeps it readable
+        if (Array.isArray(obj.content)) return JSON.stringify(anthropicToOpenAI(obj));
+        return raw;
+      } catch (e) { return raw; }
+    }
+    if (trimmed.indexOf('event:') >= 0 || trimmed.indexOf('data:') >= 0) {
+      var agg = collectAnthropicSSE(trimmed);
+      if (agg) return JSON.stringify(anthropicToOpenAI(agg));
+    }
+    return raw;
+  }
+  // Streaming translation for the fetch path: consumes the CUMULATIVE raw
+  // Anthropic SSE text and returns the cumulative translated OpenAI SSE text,
+  // so the existing pushDelta/lastSent streaming mechanics work unchanged.
+  // thinking_delta events surface as delta.reasoning_content, which the Think
+  // Vault captures like any other reasoning stream.
+  function createAnthropicStreamState() {
+    var processed = 0;
+    var out = '';
+    function chunk(delta, finish) {
+      out += 'data: ' + JSON.stringify({
+        id: 'chatcmpl-anthropic', object: 'chat.completion.chunk',
+        choices: [{ index: 0, delta: delta, finish_reason: finish || null }]
+      }) + '\n\n';
+    }
+    return {
+      translate: function (rawText) {
+        var s = String(rawText || '');
+        // Error responses arrive as plain Anthropic JSON, not SSE — pass them
+        // through so the site sees a readable error body.
+        if (s && s.trim().charAt(0) === '{' && s.indexOf('data:') < 0 && s.indexOf('event:') < 0) return s;
+        var parts = s.split(/\r?\n\r?\n/);
+        parts.pop(); // incomplete trailing event stays buffered until next progress
+        while (processed < parts.length) {
+          var lines = parts[processed++].split(/\r?\n/);
+          var payload = '';
+          for (var i = 0; i < lines.length; i++) {
+            if (lines[i].indexOf('data:') === 0) payload = lines[i].slice(5).trim();
+          }
+          if (!payload || payload === '[DONE]') continue;
+          var j = null;
+          try { j = JSON.parse(payload); } catch (e) { continue; }
+          if (j.type === 'content_block_delta' && j.delta) {
+            if (j.delta.type === 'text_delta' && j.delta.text) chunk({ content: j.delta.text });
+            else if (j.delta.type === 'thinking_delta' && j.delta.thinking) chunk({ reasoning_content: j.delta.thinking });
+          } else if (j.type === 'message_delta' && j.delta && j.delta.stop_reason) {
+            chunk({}, anthropicStopToFinish(j.delta.stop_reason));
+          } else if (j.type === 'message_stop') {
+            out += 'data: [DONE]\n\n';
+          } else if (j.error) {
+            out += 'data: ' + JSON.stringify({ error: j.error }) + '\n\n';
+          }
+        }
+        return out;
+      }
+    };
   }
   function isTargetUrl(url) {
     if (!url) return false;
@@ -1327,6 +1529,7 @@
               }
               completed = true;
               var raw = res && res.responseText ? res.responseText : '';
+              if (isAnthropicUrl(targetUrl)) raw = translateAnthropicResponse(raw);
               extractThinkFromRawResponse(raw, reqChatId);
               var jsonText = ensureOpenAIJson(raw);
               mockStatus = st;
@@ -1342,8 +1545,9 @@
 
             function doSend(attempt) {
               applyPooledKey(targetHeaders);
+              var treq = translateAnthropicRequest(targetUrl, targetHeaders, bodyData);
               activeGM = GM_REQ({
-                method: targetMethod, url: targetUrl, headers: targetHeaders, data: bodyData,
+                method: targetMethod, url: treq ? treq.url : targetUrl, headers: treq ? treq.headers : targetHeaders, data: treq ? treq.body : bodyData,
                 responseType: 'text', timeout: STREAM_TIMEOUT_MS,
                 onprogress: function (res) { if (isDoneMarker(res.responseText || '')) finishXhr(res); },
                 onload: finishXhr,
@@ -1460,6 +1664,12 @@
     // Snapshot the chat id at REQUEST time — reading it at completion time saved
     // thinking into whatever chat the user had navigated to meanwhile.
     var reqChatId = chatIdFromUrl();
+    // Anthropic (Claude) streams need SSE-shape translation before pushDelta.
+    // Non-streaming Anthropic JSON is translated once in finalize instead.
+    var antState = null;
+    if (isAnthropicUrl(url) && typeof bodyText === 'string') {
+      try { if (JSON.parse(bodyText).stream) antState = createAnthropicStreamState(); } catch (e) {}
+    }
 
     return new Promise(function (resolve, reject) {
       var settled = false, controllerRef = null, gmHandle = null, lastSent = 0;
@@ -1489,6 +1699,8 @@
         }
         settled = true;
         var _finalRaw = (res && res.responseText) || '';
+        if (antState) _finalRaw = antState.translate(_finalRaw);
+        else if (isAnthropicUrl(url)) _finalRaw = translateAnthropicResponse(_finalRaw);
         extractThinkFromRawResponse(_finalRaw, reqChatId);
         pushDelta(_finalRaw);
         setTimeout(injectSavedThinkBlocks, 350);
@@ -1502,11 +1714,12 @@
       }
       function doSend(attempt) {
         applyPooledKey(headers);
+        var treq = translateAnthropicRequest(url, headers, bodyText);
         gmHandle = GM_REQ({
-          method: method, url: url, headers: headers, data: bodyText,
+          method: method, url: treq ? treq.url : url, headers: treq ? treq.headers : headers, data: treq ? treq.body : bodyText,
           responseType: 'text', timeout: STREAM_TIMEOUT_MS,
           onprogress: function (res) {
-            var t = res.responseText || '';
+            var t = antState ? antState.translate(res.responseText || '') : (res.responseText || '');
             pushDelta(t);
             if (isDoneMarker(t)) finalize(res);
           },
