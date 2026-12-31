@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         JanAI+
 // @namespace    bassline.janai.plus
-// @version      10.11.1
+// @version      10.11.2
 // @description  JanAI+ v10 — the JanitorAI power suite. CORS/CSP bypass for 29 proxies (Claude with auto format-translation, Composite/Lucidity, Chutes, VoidAI, Nebula Block, MegaNova, AIHubMix, OpenRouter, Gemini, DeepSeek, Groq, Cerebras, NIM, Ollama, z.ai, Agnes AI + custom hosts), key auto-swap, Auto-Retry, reroll, cleaner, drafts & recovery, Card V2 export, ST JSONL/MD/JSON/TXT, Think Vault, chat export, ad blocker, OLED mode. Auto-Summary deprecated — JanitorAI has native Automatic Memory now.
 // @author       AmenTheRock
 // @license      MIT
@@ -14,6 +14,7 @@
 // @match        https://*.janitorai.com/*
 // @match        https://jani.com/*
 // @match        https://*.jani.com/*
+// @connect      *
 // @connect      openrouter.ai
 // @connect      integrate.api.nvidia.com
 // @connect      generativelanguage.googleapis.com
@@ -71,7 +72,7 @@
   var NativeXHR = win.XMLHttpRequest;
   var NativeFetch = win.fetch;
 
-  var VER = '10.11.1';
+  var VER = '10.11.2';
   var TAG = '[JanAI+ v' + VER + ']';
 
   var LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="JanAI+ Jan mascot logo"><defs><linearGradient id="jan-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17153a"/><stop offset="1" stop-color="#2a1b4d"/></linearGradient><clipPath id="jan-clip"><rect x="2" y="2" width="60" height="60" rx="14"/></clipPath></defs><rect x="2" y="2" width="60" height="60" rx="14" fill="url(#jan-bg)"/><g clip-path="url(#jan-clip)"><path d="M11 42 L53 42 L53 64 L11 64 Z" fill="#21164a"/><path d="M0 40 Q4 46 8 52 L5 64 L0 64 Z" fill="#4e33b0"/><path d="M64 40 Q60 46 56 52 L59 64 L64 64 Z" fill="#4e33b0"/><path d="M8 64 L7 43 Q6 23 12 14 L52 14 Q58 23 57 43 L56 64 Z" fill="#f7e2dd"/><path d="M0 12 L9.5 12 Q7.5 28 9.5 46 Q4.5 44 1.5 36 L0 24 Z" fill="#6d52d6"/><path d="M64 12 L54.5 12 Q56.5 28 54.5 46 Q59.5 44 62.5 36 L64 24 Z" fill="#6d52d6"/><path d="M0 0 L64 0 L64 23 Q53 27 45 22 Q40 28 33.5 24 Q32 17 32 12 Q30.5 18 26 27 Q18 28 13 22 Q6 26 0 23 Z" fill="#8f7bff"/><path d="M18 0 L24 22 M46 0 L41 21" stroke="#2a1a66" stroke-width="0.9" stroke-linecap="round"/><path d="M0 0 L14 0 L11 12 L0 14 Z" fill="#5a4fd8"/><path d="M55 0 L64 0 L64 12 L57 11 Z" fill="#ffd76a"/><g transform="translate(45.5, 16) rotate(15)"><path d="M-7.5 3.2 L7.5 3.2" stroke="#ffd76a" stroke-width="1.6" stroke-linecap="round"/><path d="M-4 -2.6 L-4.8 -7 L-1 -4.5 A5.2 5.2 0 0 1 1 -4.5 L4.8 -7 L4 -2.6 A5.2 5.2 0 1 1 -4 -2.6 Z" fill="#17153a" stroke="#c4b5fd" stroke-width="0.95" stroke-linejoin="round"/><path d="M0.2 0.2 C1 0.2 1.1 -0.9 0.2 -1.1 C-1.1 -1.3 -1.7 0.2 -1.2 1.3 C-0.5 2.5 1.5 2.7 2.2 1.2 C2.9 -0.4 1.9 -2.4 -0.2 -2.6" fill="none" stroke="#ffffff" stroke-width="1" stroke-linecap="round"/></g><g transform="translate(19, 35.5) rotate(19)"><path d="M-6 0 L6 0 C6 7.6, -6 7.6, -6 0 Z" fill="#8f7bff" stroke="#24164d" stroke-width="1.45" stroke-linejoin="round"/></g><g transform="translate(45, 35.5) rotate(-19)"><path d="M-6 0 L6 0 C6 7.6, -6 7.6, -6 0 Z" fill="#8f7bff" stroke="#24164d" stroke-width="1.45" stroke-linejoin="round"/></g><g stroke="#ff5c93" stroke-width="1" stroke-linecap="round"><path d="M13 47.5 L14.7 45.4 M15.7 47.8 L17.4 45.7 M18.4 48.1 L20.1 46"/><path d="M43.9 48.1 L45.6 46 M46.6 47.8 L48.3 45.7 M49.3 47.5 L51 45.4"/></g><path d="M27 52.2 Q32 48.8 37 52.2" fill="none" stroke="#24164d" stroke-width="1.6" stroke-linecap="round"/></g><rect x="2" y="2" width="60" height="60" rx="14" fill="none" stroke="#5a4fd8" stroke-width="1.5"/></svg>';
@@ -1145,7 +1146,7 @@
     cfg.customHosts = parts.join(',');
     saveCfg();
     dlog('Custom proxy host added:', val);
-    toast('JanAI+: proxy host added — ' + val + '. If blocked, also add // @connect ' + val + ' to the header.');
+    toast('JanAI+: proxy host added — ' + val + '. If your userscript manager asks, allow the domain once.');
   }
   function removeCustomProxyHostMenu() {
     var promptFn = win.prompt || window.prompt;
@@ -1414,13 +1415,13 @@
   function describeGMError(res, url) {
     var host = '';
     try { host = String(url).split('/')[2] || url; } catch (e) { host = url; }
-    if (!res) return 'no response (check @connect for ' + host + ')';
+    if (!res) return 'no response (check the userscript manager permissions for ' + host + ')';
     var parts = [];
     if (res.error) parts.push('error=' + res.error);
     if (res.status) parts.push('status=' + res.status);
     if (res.statusText) parts.push('statusText=' + res.statusText);
     if (res.responseText) parts.push('body=' + String(res.responseText).slice(0, 260));
-    if (!parts.length) parts.push('blocked before leaving manager — add // @connect ' + host + ' in script header');
+    if (!parts.length) parts.push('blocked before leaving manager — allow ' + host + ' in the userscript manager settings');
     return parts.join(' ');
   }
   function extractContentType(headers) {
@@ -4036,7 +4037,7 @@
             return row(pr.name, pr.hosts.join(', ') + ' — ' + pr.note, swPreset(pr.id, !offPresets[pr.id]));
           }).join('') +
           '<div class="ta-wrap"><small style="color:#9d8fd6;display:block;margin-bottom:4px;">Extra custom proxy hosts (comma-separated):</small><input type="text" data-key="customHosts" placeholder="my-proxy.example.com" value="' + escHtml(cfg.customHosts) + '"></div>' +
-          '<div class="row"><small>Note: also add <code>// @connect hostname</code> in the userscript header for any custom host.</small></div>' +
+          '<div class="row"><small>Note: custom hosts work right away — no header edits needed. The script declares <code>@connect *</code>, and the bypass only ever routes requests to hosts whitelisted here (presets + custom).</small></div>' +
           row('Debug logging', 'Verbose console output', sw('debug', DEBUG)) +
           '<div class="btns"><button data-act="memreset">Reset summary counter</button></div>';
       }

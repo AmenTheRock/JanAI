@@ -1,5 +1,21 @@
 # Changelog
 
+## 10.11.2 — 2026-12-31
+
+### Changed
+- **Custom proxy hosts no longer require header edits.** The script now
+  declares `@connect *`, so hosts added via "Add custom proxy host…" (or the
+  API-tab field) work immediately and survive script updates — no more
+  editing the userscript header and losing the change on the next update.
+  The explicit per-provider `@connect` grants stay in the header for stricter
+  managers. Safety model is unchanged: the bypass only routes requests to
+  hosts whitelisted in the script (presets + your custom list), everything
+  else JanitorAI does passes through untouched.
+- The API-tab note, the "add host" toast and transport-failure error messages
+  no longer instruct editing the header — a blocked domain now points at the
+  userscript manager's own permission dialog/settings (Greasemonkey 4 keeps
+  its separate cross-origin whitelist).
+
 ## 10.11.1 — 2026-12-31
 
 ### Removed

@@ -59,11 +59,15 @@ the community routers and direct providers above were verified against public
 setup guides (December 2026). Self-hosted proxies (e.g. GeminiForJanitors on
 Render, Colab tunnels, a local LLM server) don't have fixed domains, so add
 them via the userscript menu ("Add custom proxy host…" / "Remove custom proxy
-host…") or the custom-hosts field; the script validates the hostname and strips
-`https://` automatically, and asks you to add a matching `@connect` line for
-hosts that aren't in the header yet. An optional key pool rotates Bearer keys
-automatically on 429/401/402: paste backups into the API tab and quota walls
-stop interrupting a session.
+host…") or the custom-hosts field; the script validates the hostname and
+strips `https://` automatically. **No header edits needed** — the script
+declares `@connect *` up front, so custom hosts work across updates without
+touching the file; your userscript manager may still ask once to allow a
+brand-new domain. The bypass only ever routes requests to hosts whitelisted
+in the script (presets + your custom list) — everything else JanitorAI does
+stays untouched. An optional key pool rotates Bearer keys automatically on
+429/401/402: paste backups into the API tab and quota walls stop interrupting
+a session.
 
 **Claude without a middleman.** Anthropic's Messages API doesn't speak the
 OpenAI format JanitorAI sends — different endpoint, auth header, body and
@@ -166,7 +170,7 @@ Open the console (F12) and look for lines starting with `[JanAI+]`.
 
 | Symptom | Likely cause and fix |
 | --- | --- |
-| `A network error occurred...`, console shows a transport failure with an empty payload | The userscript manager blocked the domain. Reinstall so the `@connect` grants are picked up, and allow the domain when asked. |
+| `A network error occurred...`, console shows a transport failure with an empty payload | The userscript manager blocked the domain. Allow it once when the manager asks, or check its per-script network permissions (Greasemonkey 4 keeps its own cross-origin whitelist — add the host there). |
 | Provider error in the chat UI (401, 429, invalid key, model not found) | That's the provider's real response passing through. Fix the key, model or quota in JanitorAI's connection settings, or let the key pool rotate. |
 | Nothing in the console at all | The script isn't running. Check it's enabled for `janitorai.com` and the page was reloaded after install. |
 | Site features (login, Cloudflare, payments) breaking | Should not happen; they're explicitly excluded. If it does, open an issue. |
