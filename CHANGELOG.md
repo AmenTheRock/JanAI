@@ -1,5 +1,37 @@
 # Changelog
 
+## 10.10.0 — 2026-12-31
+
+### Added
+- **Proxy preset catalog (28 hosts).** The whitelist grew from 8 to 28 hosts,
+  grounded in public guides/docs (Dec 2026): Composite by Lucidity
+  (`composite.lucidity.sh`), Chutes (`llm.chutes.ai`), VoidAI (`api.voidai.app`),
+  TokenReply (`api.tokenreply.com`), Nebula Block (`inference.nebulablock.com`),
+  MegaNova AI (`api.meganova.ai`, `inference.meganova.ai`), Zukijourney
+  (`api.zukijourney.com`), AIHubMix (`aihubmix.com`), DeepSeek (`api.deepseek.com`),
+  Cerebras (`api.cerebras.ai`), Groq (`api.groq.com`), Mistral (`api.mistral.ai`),
+  Together AI (`api.together.xyz`), xAI (`api.x.ai`), Moonshot/Kimi
+  (`api.moonshot.ai`, `api.moonshot.cn`), Venice AI (`api.venice.ai`), Alibaba
+  Qwen DashScope (`dashscope.aliyuncs.com`), OpenAI (`api.openai.com`) — plus
+  the eight core built-ins (OpenRouter, Gemini, Literouter, z.ai, NanoGPT,
+  Agnes AI, NVIDIA NIM, Ollama), now shown in the API tab too.
+- **Every preset is toggleable** in the API tab (`cfg.disabledPresets`), so only
+  hosts you actually use get routed through the bypass.
+- **Userscript menu commands:** "Add custom proxy host…" and "Remove custom
+  proxy host…" (validates hostnames, strips `https://` and paths, persists to
+  `customHosts`), plus "Proxy presets & API settings" which opens the panel's
+  API tab directly. Self-hosted proxies — e.g. GeminiForJanitors on Render or
+  Colab tunnels — go here.
+- Explicit `@connect` grants for all new preset hosts (no per-domain prompts);
+  the previously missing `api.literouter.com` grant is now explicit too.
+
+### Changed
+- The eight core hosts moved from an internal constant into the visible preset
+  catalog (`PROXY_PRESETS`, also exposed as `window.__JANAI_PLUS__.proxyPresets`).
+- Test harness covers the full preset whitelist end to end: every preset host
+  is asserted to route through the GM shim and unknown hosts to stay native
+  (21 tests).
+
 ## 10.9.0 — 2026-12-31
 
 ### Deprecated

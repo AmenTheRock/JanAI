@@ -403,6 +403,31 @@ test('T19 auto-summary deprecation migration', async (env) => {
   assert(JSON.parse(cfgCall[1]).autoSummary === false, 'autoSummary should be forced off');
 });
 
+// T20: every proxy-preset host is whitelisted end to end through the shim
+test('T20 proxy preset hosts intercepted', async (env) => {
+  const presets = env.win.__JANAI_PLUS__.proxyPresets;
+  assert(Array.isArray(presets) && presets.length >= 18, 'preset catalog should exist, got ' + (presets && presets.length));
+  let totalHosts = 0;
+  for (const pr of presets) {
+    assert(pr.id && Array.isArray(pr.hosts) && pr.hosts.length, 'preset needs id + hosts: ' + JSON.stringify(pr));
+    for (const host of pr.hosts) {
+      totalHosts++;
+      const before = env.nativeFetchCalls.length;
+      const resp = await env.win.fetch('https://' + host + '/v1/chat/completions', { method: 'POST', body: '{}' });
+      const text = await readStream(resp);
+      assert(env.nativeFetchCalls.length === before, host + ' must be intercepted (preset whitelist)');
+      assert(text.includes('data: [DONE]'), host + ' should stream through the GM shim');
+    }
+  }
+  assert(totalHosts >= 25, 'at least 25 preset hosts expected, got ' + totalHosts);
+});
+
+// T21: unknown host stays on native fetch
+test('T21 non-preset host stays native', async (env) => {
+  await env.win.fetch('https://my-proxy.example.org/v1/chat/completions', { method: 'POST', body: '{}' });
+  assert(env.nativeFetchCalls.length === 1, 'unknown host must not be intercepted');
+});
+
 /* ------------------------------------------------------------- runner */
 
 const scenarios = [

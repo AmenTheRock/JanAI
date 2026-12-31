@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         JanAI+
 // @namespace    bassline.janai.plus
-// @version      10.9.0
-// @description  JanAI+ v10 — the complete JanitorAI power suite. Unified CORS/CSP bypass (OpenRouter, Literouter, Gemini, NVIDIA NIM, Ollama, z.ai, NanoGPT, Agnes AI) with API key auto-swap & presets, hydration guard, Auto-Retry, conditional reroll, message cleaner, drafts & recovery, Notes & NPC cards, Character Card V2 export, SillyTavern JSONL/MD/JSON/TXT, Think Vault, reliable chat export, ad blocker, OLED/wide chat, tag blacklist. Auto-Summary deprecated — JanitorAI has native Automatic Memory now.
+// @version      10.10.0
+// @description  JanAI+ v10 — the JanitorAI power suite. CORS/CSP bypass for 28 proxies (Composite/Lucidity, Chutes, VoidAI, TokenReply, Nebula Block, MegaNova, Zukijourney, AIHubMix, OpenRouter, Literouter, Gemini, DeepSeek, Groq, Cerebras, NIM, Ollama, z.ai, NanoGPT, Agnes AI + custom hosts), key auto-swap, Auto-Retry, reroll, cleaner, drafts & recovery, Card V2 export, ST JSONL/MD/JSON/TXT, Think Vault, chat export, ad blocker, OLED mode. Auto-Summary deprecated — JanitorAI has native Automatic Memory now.
 // @author       AmenTheRock
 // @license      MIT
 // @updateURL    https://raw.githubusercontent.com/AmenTheRock/JanAI/main/janai-plus.user.js
@@ -19,9 +19,30 @@
 // @connect      generativelanguage.googleapis.com
 // @connect      ollama.com
 // @connect      literouter.com
+// @connect      api.literouter.com
 // @connect      api.z.ai
 // @connect      api.nano-gpt.com
 // @connect      apihub.agnes-ai.com
+// @connect      composite.lucidity.sh
+// @connect      llm.chutes.ai
+// @connect      api.voidai.app
+// @connect      api.tokenreply.com
+// @connect      inference.nebulablock.com
+// @connect      api.meganova.ai
+// @connect      inference.meganova.ai
+// @connect      api.zukijourney.com
+// @connect      aihubmix.com
+// @connect      api.deepseek.com
+// @connect      api.cerebras.ai
+// @connect      api.groq.com
+// @connect      api.mistral.ai
+// @connect      api.together.xyz
+// @connect      api.x.ai
+// @connect      api.moonshot.ai
+// @connect      api.moonshot.cn
+// @connect      api.venice.ai
+// @connect      dashscope.aliyuncs.com
+// @connect      api.openai.com
 // @grant        GM_xmlhttpRequest
 // @grant        GM.xmlHttpRequest
 // @grant        unsafeWindow
@@ -49,7 +70,7 @@
   var NativeXHR = win.XMLHttpRequest;
   var NativeFetch = win.fetch;
 
-  var VER = '10.9.0';
+  var VER = '10.10.0';
   var TAG = '[JanAI+ v' + VER + ']';
 
   var LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="JanAI+ Jan mascot logo"><defs><linearGradient id="jan-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17153a"/><stop offset="1" stop-color="#2a1b4d"/></linearGradient><clipPath id="jan-clip"><rect x="2" y="2" width="60" height="60" rx="14"/></clipPath></defs><rect x="2" y="2" width="60" height="60" rx="14" fill="url(#jan-bg)"/><g clip-path="url(#jan-clip)"><path d="M11 42 L53 42 L53 64 L11 64 Z" fill="#21164a"/><path d="M0 40 Q4 46 8 52 L5 64 L0 64 Z" fill="#4e33b0"/><path d="M64 40 Q60 46 56 52 L59 64 L64 64 Z" fill="#4e33b0"/><path d="M8 64 L7 43 Q6 23 12 14 L52 14 Q58 23 57 43 L56 64 Z" fill="#f7e2dd"/><path d="M0 12 L9.5 12 Q7.5 28 9.5 46 Q4.5 44 1.5 36 L0 24 Z" fill="#6d52d6"/><path d="M64 12 L54.5 12 Q56.5 28 54.5 46 Q59.5 44 62.5 36 L64 24 Z" fill="#6d52d6"/><path d="M0 0 L64 0 L64 23 Q53 27 45 22 Q40 28 33.5 24 Q32 17 32 12 Q30.5 18 26 27 Q18 28 13 22 Q6 26 0 23 Z" fill="#8f7bff"/><path d="M18 0 L24 22 M46 0 L41 21" stroke="#2a1a66" stroke-width="0.9" stroke-linecap="round"/><path d="M0 0 L14 0 L11 12 L0 14 Z" fill="#5a4fd8"/><path d="M55 0 L64 0 L64 12 L57 11 Z" fill="#ffd76a"/><g transform="translate(45.5, 16) rotate(15)"><path d="M-7.5 3.2 L7.5 3.2" stroke="#ffd76a" stroke-width="1.6" stroke-linecap="round"/><path d="M-4 -2.6 L-4.8 -7 L-1 -4.5 A5.2 5.2 0 0 1 1 -4.5 L4.8 -7 L4 -2.6 A5.2 5.2 0 1 1 -4 -2.6 Z" fill="#17153a" stroke="#c4b5fd" stroke-width="0.95" stroke-linejoin="round"/><path d="M0.2 0.2 C1 0.2 1.1 -0.9 0.2 -1.1 C-1.1 -1.3 -1.7 0.2 -1.2 1.3 C-0.5 2.5 1.5 2.7 2.2 1.2 C2.9 -0.4 1.9 -2.4 -0.2 -2.6" fill="none" stroke="#ffffff" stroke-width="1" stroke-linecap="round"/></g><g transform="translate(19, 35.5) rotate(19)"><path d="M-6 0 L6 0 C6 7.6, -6 7.6, -6 0 Z" fill="#8f7bff" stroke="#24164d" stroke-width="1.45" stroke-linejoin="round"/></g><g transform="translate(45, 35.5) rotate(-19)"><path d="M-6 0 L6 0 C6 7.6, -6 7.6, -6 0 Z" fill="#8f7bff" stroke="#24164d" stroke-width="1.45" stroke-linejoin="round"/></g><g stroke="#ff5c93" stroke-width="1" stroke-linecap="round"><path d="M13 47.5 L14.7 45.4 M15.7 47.8 L17.4 45.7 M18.4 48.1 L20.1 46"/><path d="M43.9 48.1 L45.6 46 M46.6 47.8 L48.3 45.7 M49.3 47.5 L51 45.4"/></g><path d="M27 52.2 Q32 48.8 37 52.2" fill="none" stroke="#24164d" stroke-width="1.6" stroke-linecap="round"/></g><rect x="2" y="2" width="60" height="60" rx="14" fill="none" stroke="#5a4fd8" stroke-width="1.5"/></svg>';
@@ -99,6 +120,7 @@
     keyRotation: true,
     apiKeyPool: '',          // newline-separated backup Bearer keys
     customHosts: '',         // comma-separated extra proxy hostnames
+    disabledPresets: '',     // comma-separated proxy preset ids turned off
     // Tag Blacklist
     tagBlacklist: '',        // comma-separated tags to dim/hide
     blacklistMode: 'dim',    // 'dim' | 'hide'
@@ -152,17 +174,6 @@
   var STREAM_TIMEOUT_MS = 120000;
   var TRANSPORT_RETRY_DELAY_MS = 1000;
   var TRANSPORT_MAX_RETRIES = 1;
-
-  var DEFAULT_AI_HOSTS = [
-    'openrouter.ai',
-    'integrate.api.nvidia.com',
-    'generativelanguage.googleapis.com',
-    'ollama.com',
-    'literouter.com',
-    'api.z.ai',
-    'api.nano-gpt.com',
-    'apihub.agnes-ai.com'
-  ];
 
   // ==================================================================
   // 2. INDEXEDDB STORAGE (Large data: recovery, drafts, notes, NPCs, pins)
@@ -1060,6 +1071,93 @@
     return true;
   }
 
+  // JanitorAI proxy whitelist. The first eight are the script's core built-ins
+  // (always shipped since v8); the rest are community routers & direct providers
+  // commonly used as JanitorAI proxies, verified against public guides/docs
+  // Dec 2026. Every preset is toggleable in the API tab (disabledPresets), so
+  // only hosts you actually use get routed. Self-hosted proxies (e.g.
+  // GeminiForJanitors on Render, Colab tunnels, local LLM servers) are NOT
+  // fixed hosts — add them via the userscript menu ("Add custom proxy host…")
+  // or the custom hosts field in the API tab.
+  var PROXY_PRESETS = [
+    // Core built-ins (shipped since v8)
+    { id: 'openrouter',  name: 'OpenRouter',                 hosts: ['openrouter.ai'],                            note: 'hundreds of models, 25+ free' },
+    { id: 'gemini',      name: 'Gemini (AI Studio)',         hosts: ['generativelanguage.googleapis.com'],        note: 'free tier with Google key' },
+    { id: 'literouter',  name: 'Literouter',                 hosts: ['literouter.com', 'api.literouter.com'],     note: 'free tier, 100 req/h' },
+    { id: 'zai',         name: 'z.ai (GLM)',                 hosts: ['api.z.ai'],                                 note: 'GLM models' },
+    { id: 'nanogpt',     name: 'NanoGPT',                    hosts: ['api.nano-gpt.com'],                         note: 'Pro: GLM/DeepSeek/Kimi/Qwen' },
+    { id: 'agnes',       name: 'Agnes AI',                   hosts: ['apihub.agnes-ai.com'],                      note: 'community hub' },
+    { id: 'nvidia',      name: 'NVIDIA NIM',                 hosts: ['integrate.api.nvidia.com'],                 note: 'free credits' },
+    { id: 'ollama',      name: 'Ollama',                     hosts: ['ollama.com'],                               note: 'local models' },
+    // Community routers & free-tier proxies
+    { id: 'composite',   name: 'Composite (Lucidity)',       hosts: ['composite.lucidity.sh'],                    note: 'free Synth/GLM/DeepSeek, daily request pool' },
+    { id: 'chutes',      name: 'Chutes',                     hosts: ['llm.chutes.ai'],                            note: 'free tier, community favourite' },
+    { id: 'voidai',      name: 'VoidAI',                     hosts: ['api.voidai.app'],                           note: 'aggregator, credits-based' },
+    { id: 'tokenreply',  name: 'TokenReply',                 hosts: ['api.tokenreply.com'],                       note: 'free models' },
+    { id: 'nebula',      name: 'Nebula Block',               hosts: ['inference.nebulablock.com'],                note: 'serverless, free DeepSeek tier' },
+    { id: 'meganova',    name: 'MegaNova AI',                hosts: ['api.meganova.ai', 'inference.meganova.ai'], note: 'Manta/Gemini, free tier' },
+    { id: 'zukijourney', name: 'Zukijourney',                hosts: ['api.zukijourney.com'],                      note: 'free reverse proxy' },
+    { id: 'aihubmix',    name: 'AIHubMix',                   hosts: ['aihubmix.com'],                             note: 'free models, zero-retention by default' },
+    // Direct providers (OpenAI-compatible endpoints)
+    { id: 'deepseek',    name: 'DeepSeek (official)',        hosts: ['api.deepseek.com'],                         note: 'paid, cheap' },
+    { id: 'cerebras',    name: 'Cerebras',                   hosts: ['api.cerebras.ai'],                          note: 'free tier, very fast' },
+    { id: 'groq',        name: 'Groq',                       hosts: ['api.groq.com'],                             note: 'free tier, fast' },
+    { id: 'mistral',     name: 'Mistral',                    hosts: ['api.mistral.ai'],                           note: 'free tier available' },
+    { id: 'together',    name: 'Together AI',                hosts: ['api.together.xyz'],                         note: 'aggregator' },
+    { id: 'xai',         name: 'xAI (Grok)',                 hosts: ['api.x.ai'],                                 note: 'paid' },
+    { id: 'moonshot',    name: 'Moonshot (Kimi)',            hosts: ['api.moonshot.ai', 'api.moonshot.cn'],       note: 'Kimi models' },
+    { id: 'venice',      name: 'Venice AI',                  hosts: ['api.venice.ai'],                            note: 'private, uncensored' },
+    { id: 'qwen',        name: 'Alibaba Qwen (DashScope)',   hosts: ['dashscope.aliyuncs.com'],                   note: 'compatible-mode endpoint' },
+    { id: 'openai',      name: 'OpenAI (official)',          hosts: ['api.openai.com'],                           note: 'paid API key' }
+  ];
+  function disabledPresetSet() {
+    var set = {};
+    try {
+      (cfg.disabledPresets || '').split(',').forEach(function (id) { if (id) set[id.trim()] = true; });
+    } catch (e) {}
+    return set;
+  }
+  function presetHosts() {
+    var off = disabledPresetSet();
+    var hosts = [];
+    for (var i = 0; i < PROXY_PRESETS.length; i++) {
+      if (off[PROXY_PRESETS[i].id]) continue;
+      for (var j = 0; j < PROXY_PRESETS[i].hosts.length; j++) hosts.push(PROXY_PRESETS[i].hosts[j]);
+    }
+    return hosts;
+  }
+  function isValidHostName(h) {
+    return /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i.test(String(h || ''));
+  }
+  function addCustomProxyHostMenu() {
+    var promptFn = win.prompt || window.prompt;
+    var cur = cfg.customHosts || '';
+    var val = promptFn ? promptFn('Add a custom proxy hostname, e.g. my-proxy.onrender.com\n(self-hosted GeminiForJanitors, Colab tunnels, local LLM servers…)\nCurrently: ' + (cur || 'none'), '') : '';
+    if (val == null) return;
+    val = String(val).trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+    if (!val) return;
+    if (!isValidHostName(val)) { toast('JanAI+: not a valid hostname — ' + val); return; }
+    var parts = cur ? cur.split(',').map(function (s) { return s.trim(); }).filter(Boolean) : [];
+    if (parts.indexOf(val) >= 0) { toast('JanAI+: already in the list — ' + val); return; }
+    parts.push(val);
+    cfg.customHosts = parts.join(',');
+    saveCfg();
+    dlog('Custom proxy host added:', val);
+    toast('JanAI+: proxy host added — ' + val + '. If blocked, also add // @connect ' + val + ' to the header.');
+  }
+  function removeCustomProxyHostMenu() {
+    var promptFn = win.prompt || window.prompt;
+    var parts = (cfg.customHosts || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!parts.length) { toast('JanAI+: no custom proxy hosts saved. Add one via "Add custom proxy host…".'); return; }
+    var val = promptFn ? promptFn('Custom proxy hosts:\n- ' + parts.join('\n- ') + '\n\nType the host to remove:', parts[0]) : '';
+    if (val == null) return;
+    val = String(val).trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+    var next = parts.filter(function (h) { return h !== val; });
+    if (next.length === parts.length) { toast('JanAI+: not found — ' + val); return; }
+    cfg.customHosts = next.join(',');
+    saveCfg();
+    toast('JanAI+: proxy host removed — ' + val);
+  }
   function isTargetUrl(url) {
     if (!url) return false;
     var str = typeof url === 'string' ? url : (url.url || url.href || String(url));
@@ -1072,7 +1170,7 @@
         str.charAt(0) === '/') {
       return false;
     }
-    var hosts = DEFAULT_AI_HOSTS.slice();
+    var hosts = presetHosts();
     if (cfg.customHosts) {
       cfg.customHosts.split(',').forEach(function (h) {
         h = h.trim().toLowerCase();
@@ -3619,11 +3717,13 @@
   // Tabbed Settings Panel
   var _panelOpen = false, _activeTab = 'chat';
   function sw(key, on) { return '<label class="sw"><input type="checkbox" data-key="' + key + '"' + (on ? ' checked' : '') + '><i></i></label>'; }
+  function swPreset(id, on) { return '<label class="sw"><input type="checkbox" data-preset="' + id + '"' + (on ? ' checked' : '') + '><i></i></label>'; }
   function row(lbl, hint, ctrl) { return '<div class="row"><label>' + lbl + (hint ? '<small>' + hint + '</small>' : '') + '</label>' + ctrl + '</div>'; }
 
-  function openPanel() {
+  function openPanel(tab) {
     var ex = document.getElementById('jai-panel');
-    if (_panelOpen && ex) { ex.remove(); _panelOpen = false; return; }
+    if (tab) _activeTab = tab;
+    if (_panelOpen && ex && !tab) { ex.remove(); _panelOpen = false; return; }
     if (ex) ex.remove();
     _panelOpen = true;
     var p = document.createElement('div');
@@ -3713,9 +3813,15 @@
           row('Tag Blacklist mode', '', '<select data-key="blacklistMode"><option value="dim"' + (cfg.blacklistMode === 'dim' ? ' selected' : '') + '>Dim</option><option value="hide"' + (cfg.blacklistMode === 'hide' ? ' selected' : '') + '>Hide</option></select>') +
           '<div class="ta-wrap"><input type="text" data-key="tagBlacklist" placeholder="Blocked tags (comma separated)" value="' + escHtml(cfg.tagBlacklist) + '"></div>';
       } else if (_activeTab === 'api') {
+        var offPresets = disabledPresetSet();
         bodyHtml =
           row('API Key Auto-Swap', 'Rotates keys on HTTP 429/401/402', sw('keyRotation', cfg.keyRotation)) +
           '<div class="ta-wrap"><small style="color:#9d8fd6;display:block;margin-bottom:4px;">Backup Bearer keys (1 per line, optional):</small><textarea rows="3" data-key="apiKeyPool" placeholder="sk-or-v1-...\nsk-or-v1-...">' + escHtml(cfg.apiKeyPool) + '</textarea></div>' +
+          '<div class="row" style="margin-top:6px;"><small style="color:#b8ace8;font-weight:700;">PROXY PRESETS</small></div>' +
+          '<div class="row"><small>Hosts the CORS bypass routes through GM. Popular community proxies &amp; direct providers — toggle off anything you do not use. Self-hosted proxies (e.g. GeminiForJanitors on Render, Colab tunnels) go in the custom hosts field below or via the userscript menu.</small></div>' +
+          PROXY_PRESETS.map(function (pr) {
+            return row(pr.name, pr.hosts.join(', ') + ' — ' + pr.note, swPreset(pr.id, !offPresets[pr.id]));
+          }).join('') +
           '<div class="ta-wrap"><small style="color:#9d8fd6;display:block;margin-bottom:4px;">Extra custom proxy hosts (comma-separated):</small><input type="text" data-key="customHosts" placeholder="my-proxy.example.com" value="' + escHtml(cfg.customHosts) + '"></div>' +
           '<div class="row"><small>Note: also add <code>// @connect hostname</code> in the userscript header for any custom host.</small></div>' +
           row('Debug logging', 'Verbose console output', sw('debug', DEBUG)) +
@@ -3737,6 +3843,17 @@
     document.body.appendChild(p);
 
     p.addEventListener('change', function (e) {
+      var pid = e.target.getAttribute && e.target.getAttribute('data-preset');
+      if (pid) {
+        var off = disabledPresetSet();
+        if (e.target.checked) delete off[pid];
+        else off[pid] = true;
+        cfg.disabledPresets = Object.keys(off).join(',');
+        saveCfg();
+        var pr = PROXY_PRESETS.filter(function (x) { return x.id === pid; })[0];
+        toast('JanAI+: ' + (pr ? pr.name : pid) + ' ' + (e.target.checked ? 'enabled' : 'disabled') + '.');
+        return;
+      }
       var ovType = e.target.getAttribute && e.target.getAttribute('data-sum-ov');
       if (ovType) {
         var ovKey = ovType === 'chat' ? currentChatKey() : currentCharKey();
@@ -3837,6 +3954,9 @@
   if (typeof GM_registerMenuCommand === 'function') {
     try {
       GM_registerMenuCommand('Open JanAI+ panel (Alt+J)', openPanel);
+      GM_registerMenuCommand('Add custom proxy host…', addCustomProxyHostMenu);
+      GM_registerMenuCommand('Remove custom proxy host…', removeCustomProxyHostMenu);
+      GM_registerMenuCommand('Proxy presets & API settings', function () { openPanel('api'); });
       GM_registerMenuCommand('Summarize chat now (Alt+S)', function () { triggerSummary(true); });
       GM_registerMenuCommand('Scratchpad Notes (Alt+N)', openNotesPanel);
       GM_registerMenuCommand('NPC Cards', openNpcPanel);
@@ -3878,7 +3998,8 @@
     openPromptInspector: openPromptInspector,
     lorebook: LB,
     chatLog: chatLog,
-    refreshChatLog: refreshChatLog
+    refreshChatLog: refreshChatLog,
+    proxyPresets: PROXY_PRESETS
   };
 
   // ==================================================================

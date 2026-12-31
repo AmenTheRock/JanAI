@@ -27,18 +27,42 @@ traffic, Cloudflare checks, analytics and payments are untouched.
 | Provider | Endpoint |
 | --- | --- |
 | OpenRouter | `openrouter.ai` |
-| Literouter | `literouter.com` |
 | Google Gemini | `generativelanguage.googleapis.com` |
-| NVIDIA NIM | `integrate.api.nvidia.com` |
-| Ollama | `ollama.com` |
-| Z.ai | `api.z.ai` |
+| Literouter | `literouter.com`, `api.literouter.com` |
+| Z.ai (GLM) | `api.z.ai` |
 | NanoGPT | `api.nano-gpt.com` |
 | Agnes AI | `apihub.agnes-ai.com` |
+| NVIDIA NIM | `integrate.api.nvidia.com` |
+| Ollama | `ollama.com` |
+| Composite (Lucidity) | `composite.lucidity.sh` |
+| Chutes | `llm.chutes.ai` |
+| VoidAI | `api.voidai.app` |
+| TokenReply | `api.tokenreply.com` |
+| Nebula Block | `inference.nebulablock.com` |
+| MegaNova AI | `api.meganova.ai`, `inference.meganova.ai` |
+| Zukijourney | `api.zukijourney.com` |
+| AIHubMix | `aihubmix.com` |
+| DeepSeek | `api.deepseek.com` |
+| Cerebras | `api.cerebras.ai` |
+| Groq | `api.groq.com` |
+| Mistral | `api.mistral.ai` |
+| Together AI | `api.together.xyz` |
+| xAI (Grok) | `api.x.ai` |
+| Moonshot (Kimi) | `api.moonshot.ai`, `api.moonshot.cn` |
+| Venice AI | `api.venice.ai` |
+| Alibaba Qwen | `dashscope.aliyuncs.com` |
+| OpenAI | `api.openai.com` |
 
-Add your own hosts in the API tab (one per line or comma-separated); the
-script also asks you to add a matching `@connect` line when you edit the
-header. An optional key pool rotates Bearer keys automatically on 429/401/402:
-paste backups into the API tab and quota walls stop interrupting a session.
+All 28 hosts ship as **presets you can toggle individually** in the API tab —
+the community routers and direct providers above were verified against public
+setup guides (December 2026). Self-hosted proxies (e.g. GeminiForJanitors on
+Render, Colab tunnels, a local LLM server) don't have fixed domains, so add
+them via the userscript menu ("Add custom proxy host…" / "Remove custom proxy
+host…") or the custom-hosts field; the script validates the hostname and strips
+`https://` automatically, and asks you to add a matching `@connect` line for
+hosts that aren't in the header yet. An optional key pool rotates Bearer keys
+automatically on 429/401/402: paste backups into the API tab and quota walls
+stop interrupting a session.
 
 **Reliability.** A React hydration guard and fiber bridge keep the tools from
 firing before the app is ready. Auto-retry backs off exponentially on API
@@ -116,7 +140,7 @@ Six tabs, everything remembered between visits:
 | **lore** | World Info options, scan depth, budget, recursion, injection position |
 | **export** | Character Card V2 exports, Character Viewer, chat exports |
 | **site** | Ad blocker, wide/OLED/scrollbar, hides, tag blacklist, mobile fixes |
-| **api** | Key pool, custom proxy hosts, debug logging, logo |
+| **api** | Proxy presets (28 toggleable hosts), key pool, custom proxy hosts, debug logging, logo |
 
 The userscript menu (Tampermonkey icon on janitorai.com) mirrors the quick
 actions: open the panel (Alt+J), summarize now (Alt+S), notes (Alt+N), NPC
