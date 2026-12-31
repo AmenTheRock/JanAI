@@ -152,7 +152,7 @@ Six tabs, everything remembered between visits:
 | **lore** | World Info options, scan depth, budget, recursion, injection position |
 | **export** | Character Card V2 exports, Character Viewer, chat exports |
 | **site** | Ad blocker, wide/OLED/scrollbar, hides, tag blacklist, mobile fixes |
-| **api** | Proxy presets (29 toggleable hosts incl. Claude), key pool, custom proxy hosts, debug logging, logo |
+| **api** | Proxy presets (29 toggleable hosts incl. Claude), key pool, custom proxy hosts, debug logging |
 
 The userscript menu (Tampermonkey icon on janitorai.com) mirrors the quick
 actions: open the panel (Alt+J), add or remove a custom proxy host, open the

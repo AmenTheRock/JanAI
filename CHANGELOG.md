@@ -1,5 +1,12 @@
 # Changelog
 
+## 10.11.1 — 2026-12-31
+
+### Removed
+- The API tab's **"Show logo"** button (it just opened the mascot SVG in a
+  blank tab — nothing useful). The Jan mascot lives on in the panel header,
+  the FAB and the `@icon`.
+
 ## 10.11.0 — 2026-12-31
 
 ### Added
