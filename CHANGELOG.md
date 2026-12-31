@@ -1,5 +1,45 @@
 # Changelog
 
+## 10.9.0 — 2026-12-31
+
+### Deprecated
+- **Auto-Summary is deprecated** now that JanitorAI ships its own **Automatic
+  Memory** recap (chat Settings → Memory: "Update the recap every N messages").
+  It is force-disabled once on update (flag `jai_sum_dep`), off by default for
+  new installs, and kept behind the Tools-tab switch for anyone who still
+  prefers the old Chat Memory flow. The panel shows a deprecation notice.
+
+### Fixed
+- **Think Vault: thinking is saved reliably now.** The `_localThinkingContent`
+  capture lived only in the fetch wrapper, so save-message POSTs made through
+  axios/XHR (`POST /hampter/chats/{id}/messages`) were silently skipped —
+  whole chats could end up without thinking bubbles. The XHR shim now runs the
+  same capture (plus chat-payload ingest) as fetch.
+- **Think Vault: no more wrong-chat writes.** Reasoning extraction used the
+  chat id from the URL at *response* time; switching chats mid-generation
+  attributed thinking to the wrong chat or dropped it. The chat id is now
+  snapshotted at request time on both the fetch and XHR paths.
+- **Chat export: no more single-message exports.** Opening an existing chat or
+  landing in a new one via SPA navigation could leave only a stub payload (e.g.
+  the greeting) in memory, and the old DOM bridge compared raw strings — it
+  failed whenever the greeting wasn't rendered in the virtualized list or the
+  DOM markdown differed from the API text. Now:
+  - switching chats drops the stale payload immediately and re-syncs the full
+    history (`GET /hampter/chats/{id}`) in the background;
+  - exports re-sync on demand when the captured payload looks partial;
+  - history pages (`GET /chats/{id}/messages?page=N`) and saved-message
+    responses (`POST .../messages`) merge into the log, deduped by message id;
+  - the DOM bridge matches by message id (fiber ids share the API id space)
+    with a normalized-text fallback.
+
+### Changed
+- The debug handle (`window.__JANAI_PLUS__`) is created at script start (not
+  after boot) and now also exposes `chatLog` and `refreshChatLog` for
+  troubleshooting.
+- Test harness: runs against the v10 suite (DOM/location stubs) and covers the
+  XHR thinking capture, payload ingest, history-page merges and the
+  deprecation migration (19 tests).
+
 ## 10.8.3 — 2026-12-26
 
 ### Fixed

@@ -46,15 +46,19 @@ errors (bounded, cancellable, with a delay and attempt cap you set). F1
 conditionally rerolls replies that come back under a character floor you set.
 Recovery keeps the last 25 user and 25 bot messages of every chat in IndexedDB,
 drafts restore unsent text after a reload, and the Think Vault preserves
-`<think>` reasoning blocks the site would otherwise discard on refresh.
+`<think>` reasoning blocks the site would otherwise discard on refresh —
+captured from both streaming providers and JanitorAI's own save requests
+(axios/XHR and fetch alike), matched to the right chat even if you switch
+away mid-generation.
 
-**Writing tools.** Auto-Summary automates the native Chat Memory prompt after
-you send a message (threshold configurable, per-chat and per-character
-overrides). The message cleaner strips XML tags, prompt leaks, `*---*`
-separators and `<system>` blocks on export or on demand, with four styles
-(classic, bold narrative, bold dialogue, plain). Every message gets an inline
-copy/clean bar, the composer counts tokens, and empty send turns `>` into a
-blank user turn.
+**Writing tools.** Auto-Summary is **deprecated**: JanitorAI now ships its own
+**Automatic Memory** recap (chat Settings → Memory), so JanAI+ Auto-Summary is
+off by default and only kept for the legacy Chat Memory flow — re-enable it in
+the Tools tab if you prefer it. The message cleaner strips XML tags, prompt
+leaks, `*---*` separators and `<system>` blocks on export or on demand, with
+four styles (classic, bold narrative, bold dialogue, plain). Every message gets
+an inline copy/clean bar, the composer counts tokens, and empty send turns `>`
+into a blank user turn.
 
 **Lorebooks.** SillyTavern World Info JSON files inject into the prompt when
 their keys match the recent conversation, with a character budget, scan
@@ -67,7 +71,10 @@ chunk, CRC32 computed in pure JS with no server and no library), V2 `.json`,
 or a readable `.txt`. The Character Viewer shows real line breaks, the avatar,
 tags, stats, a token breakdown, and recovers hidden definitions through
 `/generateAlpha` when the proxy is enabled. Chats export as Markdown, JSON,
-SillyTavern `.jsonl`, or plain text.
+SillyTavern `.jsonl`, or plain text. Exports stay correct across SPA
+navigation: switching chats re-syncs the full history in the background, and
+newly saved messages are merged as they happen, so you no longer need a page
+refresh before exporting a chat you just opened.
 
 **Site & interface.** Ad and upsell blocker, wide chat column (up to 1400px),
 OLED pure-black mode, thin purple scrollbar, hide the continue row, the AI
@@ -105,7 +112,7 @@ Six tabs, everything remembered between visits:
 | Tab | What lives there |
 | --- | --- |
 | **chat** | Auto-retry, recovery, drafts, notification sounds, token counter, inline copy/clean, F1 reroll |
-| **tools** | Auto-Summary and its per-chat / per-character overrides, message cleaner style, Think Vault |
+| **tools** | Auto-Summary (deprecated, off by default) and its overrides, message cleaner style, Think Vault |
 | **lore** | World Info options, scan depth, budget, recursion, injection position |
 | **export** | Character Card V2 exports, Character Viewer, chat exports |
 | **site** | Ad blocker, wide/OLED/scrollbar, hides, tag blacklist, mobile fixes |

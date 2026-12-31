@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         JanAI+
 // @namespace    bassline.janai.plus
-// @version      10.8.3
-// @description  JanAI+ v10 — the complete JanitorAI power suite. Unified CORS/CSP bypass (OpenRouter, Literouter, Gemini, NVIDIA NIM, Ollama, z.ai, NanoGPT, Agnes AI) with API key auto-swap & named proxy presets, React hydration guard, Auto-Summary, Auto-Retry with backoff, conditional reroll, message cleaner, IndexedDB drafts & recovery, per-chat Notes & NPC cards, Character Card V2 PNG/JSON export, SillyTavern JSONL/MD/JSON/TXT export, ad blocker, OLED/wide chat, mobile keyboard fix, tag blacklist.
+// @version      10.9.0
+// @description  JanAI+ v10 — the complete JanitorAI power suite. Unified CORS/CSP bypass (OpenRouter, Literouter, Gemini, NVIDIA NIM, Ollama, z.ai, NanoGPT, Agnes AI) with API key auto-swap & presets, hydration guard, Auto-Retry, conditional reroll, message cleaner, drafts & recovery, Notes & NPC cards, Character Card V2 export, SillyTavern JSONL/MD/JSON/TXT, Think Vault, reliable chat export, ad blocker, OLED/wide chat, tag blacklist. Auto-Summary deprecated — JanitorAI has native Automatic Memory now.
 // @author       AmenTheRock
 // @license      MIT
 // @updateURL    https://raw.githubusercontent.com/AmenTheRock/JanAI/main/janai-plus.user.js
@@ -49,7 +49,7 @@
   var NativeXHR = win.XMLHttpRequest;
   var NativeFetch = win.fetch;
 
-  var VER = '10.8.3';
+  var VER = '10.9.0';
   var TAG = '[JanAI+ v' + VER + ']';
 
   var LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="JanAI+ Jan mascot logo"><defs><linearGradient id="jan-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17153a"/><stop offset="1" stop-color="#2a1b4d"/></linearGradient><clipPath id="jan-clip"><rect x="2" y="2" width="60" height="60" rx="14"/></clipPath></defs><rect x="2" y="2" width="60" height="60" rx="14" fill="url(#jan-bg)"/><g clip-path="url(#jan-clip)"><path d="M11 42 L53 42 L53 64 L11 64 Z" fill="#21164a"/><path d="M0 40 Q4 46 8 52 L5 64 L0 64 Z" fill="#4e33b0"/><path d="M64 40 Q60 46 56 52 L59 64 L64 64 Z" fill="#4e33b0"/><path d="M8 64 L7 43 Q6 23 12 14 L52 14 Q58 23 57 43 L56 64 Z" fill="#f7e2dd"/><path d="M0 12 L9.5 12 Q7.5 28 9.5 46 Q4.5 44 1.5 36 L0 24 Z" fill="#6d52d6"/><path d="M64 12 L54.5 12 Q56.5 28 54.5 46 Q59.5 44 62.5 36 L64 24 Z" fill="#6d52d6"/><path d="M0 0 L64 0 L64 23 Q53 27 45 22 Q40 28 33.5 24 Q32 17 32 12 Q30.5 18 26 27 Q18 28 13 22 Q6 26 0 23 Z" fill="#8f7bff"/><path d="M18 0 L24 22 M46 0 L41 21" stroke="#2a1a66" stroke-width="0.9" stroke-linecap="round"/><path d="M0 0 L14 0 L11 12 L0 14 Z" fill="#5a4fd8"/><path d="M55 0 L64 0 L64 12 L57 11 Z" fill="#ffd76a"/><g transform="translate(45.5, 16) rotate(15)"><path d="M-7.5 3.2 L7.5 3.2" stroke="#ffd76a" stroke-width="1.6" stroke-linecap="round"/><path d="M-4 -2.6 L-4.8 -7 L-1 -4.5 A5.2 5.2 0 0 1 1 -4.5 L4.8 -7 L4 -2.6 A5.2 5.2 0 1 1 -4 -2.6 Z" fill="#17153a" stroke="#c4b5fd" stroke-width="0.95" stroke-linejoin="round"/><path d="M0.2 0.2 C1 0.2 1.1 -0.9 0.2 -1.1 C-1.1 -1.3 -1.7 0.2 -1.2 1.3 C-0.5 2.5 1.5 2.7 2.2 1.2 C2.9 -0.4 1.9 -2.4 -0.2 -2.6" fill="none" stroke="#ffffff" stroke-width="1" stroke-linecap="round"/></g><g transform="translate(19, 35.5) rotate(19)"><path d="M-6 0 L6 0 C6 7.6, -6 7.6, -6 0 Z" fill="#8f7bff" stroke="#24164d" stroke-width="1.45" stroke-linejoin="round"/></g><g transform="translate(45, 35.5) rotate(-19)"><path d="M-6 0 L6 0 C6 7.6, -6 7.6, -6 0 Z" fill="#8f7bff" stroke="#24164d" stroke-width="1.45" stroke-linejoin="round"/></g><g stroke="#ff5c93" stroke-width="1" stroke-linecap="round"><path d="M13 47.5 L14.7 45.4 M15.7 47.8 L17.4 45.7 M18.4 48.1 L20.1 46"/><path d="M43.9 48.1 L45.6 46 M46.6 47.8 L48.3 45.7 M49.3 47.5 L51 45.4"/></g><path d="M27 52.2 Q32 48.8 37 52.2" fill="none" stroke="#24164d" stroke-width="1.6" stroke-linecap="round"/></g><rect x="2" y="2" width="60" height="60" rx="14" fill="none" stroke="#5a4fd8" stroke-width="1.5"/></svg>';
@@ -60,7 +60,9 @@
   var DEFAULTS = {
     debug: false,
     // Memory
-    autoSummary: true,
+    // DEPRECATED (v10.9): JanitorAI ships its own "Automatic Memory" recap now.
+    // Kept only for the legacy Chat Memory flow, off by default.
+    autoSummary: false,
     summaryThreshold: 15,
     summaryAutoSave: true,
     // Chat QoL
@@ -120,6 +122,19 @@
       for (var dk2 in DEFAULTS) if (savedCfg && (dk2 in savedCfg)) cfg[dk2] = savedCfg[dk2];
     }
     if (typeof GM_getValue === 'function' && GM_getValue('jai_debug', false)) cfg.debug = true;
+  } catch (e) {}
+
+  // v10.9 one-time migration: JanitorAI now has native "Automatic Memory"
+  // (Settings → Memory). Force-disable the deprecated JanAI+ Auto-Summary once
+  // for existing installs; users can still re-enable it in Tools.
+  try {
+    if (typeof GM_getValue === 'function' && !GM_getValue('jai_sum_dep', false)) {
+      cfg.autoSummary = false;
+      if (typeof GM_setValue === 'function') {
+        GM_setValue('jai_sum_dep', '1');
+        GM_setValue('jai_cfg', JSON.stringify(cfg));
+      }
+    }
   } catch (e) {}
 
   var DEBUG = !!cfg.debug;
@@ -485,15 +500,26 @@
     var last = path.split('/').pop();
     return /^\d+$/.test(last) && /\/chats\//.test(path);
   }
-  function onChatPayload(url, text) {
+  // GET /chats/{id}/messages?page=N (history pages) and POST /chats/{id}/messages
+  // (each saved message) — the SPA serves partial history through these, so
+  // capturing them keeps chatLog complete without a page refresh.
+  function isChatMessagesUrl(url) {
+    if (typeof url !== 'string') return false;
+    if (url.indexOf('janitorai.com') < 0 && url.indexOf('jani.com') < 0 && url[0] !== '/') return false;
+    return /\/chats\/\d+\/messages(?:[/?#]|$)/i.test(url);
+  }
+  function chatIdFromMessagesUrl(url) {
+    var m = /\/chats\/(\d+)\/messages/i.exec(String(url || ''));
+    return m ? m[1] : null;
+  }
+  function ingestChatPayload(chatId, data) {
     try {
-      var data = typeof text === 'string' ? JSON.parse(text) : text;
-      var msgs = data && (data.chatMessages || data.messages);
-      if (!Array.isArray(msgs)) return;
+      if (!data || typeof data !== 'object') return false;
+      var msgs = data.chatMessages || data.messages;
+      if (!Array.isArray(msgs)) return false;
       var valid = msgs.filter(function (m) { return m && typeof m.message === 'string' && typeof m.is_bot === 'boolean'; });
-      if (!valid.length) return;
-      var idm = /\/chats\/(\d+)/.exec(url);
-      chatLog.chatId = idm ? idm[1] : chatIdFromUrl();
+      if (!valid.length) return false;
+      chatLog.chatId = String(chatId || '');
       chatLog.raw = data;
       chatLog.messages = valid;
       if (data.chat) {
@@ -503,7 +529,112 @@
       if (data.character) chatLog.character = data.character;
       dlog('Captured chat payload:', valid.length, 'msgs (chat', chatLog.chatId, ')');
       setTimeout(syncTokenBadge, 50);
+      return true;
+    } catch (e) { return false; }
+  }
+  function onChatPayload(url, text) {
+    try {
+      var data = typeof text === 'string' ? JSON.parse(text) : text;
+      var idm = /\/chats\/(\d+)/.exec(String(url || ''));
+      ingestChatPayload(idm ? idm[1] : chatIdFromUrl(), data);
     } catch (e) {}
+  }
+  function sortChatLogById() {
+    var ms = chatLog.messages;
+    var numeric = ms.length > 1 && ms.every(function (m) { return m.id != null && !isNaN(Number(m.id)); });
+    if (numeric) ms.sort(function (a, b) { return Number(a.id) - Number(b.id); });
+  }
+  function mergeChatMessages(chatId, msgs) {
+    try {
+      if (!chatId || !Array.isArray(msgs)) return false;
+      var valid = msgs.filter(function (m) { return m && typeof m.message === 'string' && typeof m.is_bot === 'boolean' && m.id != null; });
+      if (!valid.length) return false;
+      if (!chatLog.messages.length) {
+        chatLog.chatId = String(chatId);
+        chatLog.messages = valid;
+        sortChatLogById();
+        dlog('Merged chat page:', valid.length, 'msgs (chat', chatId, ')');
+        return true;
+      }
+      if (String(chatLog.chatId) !== String(chatId)) return false;
+      var byId = {};
+      for (var i = 0; i < chatLog.messages.length; i++) {
+        if (chatLog.messages[i].id != null) byId[String(chatLog.messages[i].id)] = i;
+      }
+      var added = false;
+      for (var j = 0; j < valid.length; j++) {
+        var m = valid[j];
+        var k = byId[String(m.id)];
+        if (k === undefined) { chatLog.messages.push(m); byId[String(m.id)] = chatLog.messages.length - 1; added = true; }
+        else if (chatLog.messages[k].message !== m.message) { chatLog.messages[k] = m; added = true; }
+      }
+      if (added) { sortChatLogById(); dlog('Merged chat page: now', chatLog.messages.length, 'msgs (chat', chatId, ')'); }
+      return added;
+    } catch (e) { return false; }
+  }
+  // Single saved message object (POST /messages response) or a history page
+  // (array) — routed to merge; full chat payloads go to ingest (replace).
+  function handleCapturedChatApi(url, text) {
+    try {
+      var data = typeof text === 'string' ? JSON.parse(text) : text;
+      if (!data) return;
+      if (Array.isArray(data)) {
+        mergeChatMessages(chatIdFromMessagesUrl(url) || chatIdFromUrl(), data);
+        return;
+      }
+      if (data.chatMessages || data.messages) {
+        var idm = /\/chats\/(\d+)/.exec(String(url || ''));
+        ingestChatPayload(idm ? idm[1] : chatIdFromUrl(), data);
+        return;
+      }
+      if (data.id != null && typeof data.message === 'string' && typeof data.is_bot === 'boolean') {
+        var cid = String(data.chat_id || chatIdFromMessagesUrl(url) || chatIdFromUrl() || '');
+        if (mergeChatMessages(cid, [data])) setTimeout(syncTokenBadge, 50);
+      }
+    } catch (e) {}
+  }
+  async function fetchChatPayload(chatId) {
+    var id = String(chatId || '');
+    if (!id || !/^\d+$/.test(id)) return null;
+    try {
+      var headers = { accept: 'application/json' };
+      var tok = getJaiToken();
+      if (tok) headers.authorization = 'Bearer ' + tok;
+      var res = await win.fetch(win.location.origin + '/hampter/chats/' + id, {
+        method: 'GET', headers: headers, credentials: 'include'
+      });
+      if (!res || !res.ok) return null;
+      var txt = await res.text();
+      return JSON.parse(txt);
+    } catch (e) { return null; }
+  }
+  var CHATLOG_SYNC = { timer: null, pending: null, lastOkTs: 0, lastId: null, inFlight: false };
+  function scheduleChatLogRefresh(chatId, delayMs) {
+    if (!chatId) return;
+    CHATLOG_SYNC.pending = String(chatId);
+    clearTimeout(CHATLOG_SYNC.timer);
+    CHATLOG_SYNC.timer = setTimeout(function () { refreshChatLog(CHATLOG_SYNC.pending); }, delayMs || 700);
+  }
+  async function refreshChatLog(chatId, force) {
+    var id = String(chatId || chatIdFromUrl() || '');
+    if (!id) return false;
+    if (!force && CHATLOG_SYNC.lastId === id && chatLog.chatId === id &&
+        chatLog.messages.length && Date.now() - CHATLOG_SYNC.lastOkTs < 10000) return true;
+    if (CHATLOG_SYNC.inFlight) return false;
+    CHATLOG_SYNC.inFlight = true;
+    try {
+      var data = await fetchChatPayload(id);
+      if (data && Array.isArray(data.chatMessages || data.messages) && (data.chatMessages || data.messages).length) {
+        ingestChatPayload(id, data);
+        CHATLOG_SYNC.lastOkTs = Date.now();
+        CHATLOG_SYNC.lastId = id;
+        setTimeout(injectSavedThinkBlocks, 200);
+        return true;
+      }
+      return false;
+    } finally {
+      CHATLOG_SYNC.inFlight = false;
+    }
   }
   function captureOutgoingLlmPayload(bodyStr) {
     try {
@@ -1055,9 +1186,28 @@
         if (prop === 'send') {
           return function (body) {
             if (!isTarget) {
-              if (isChatPayloadUrl(targetUrl)) {
+              // Passive capture on JanitorAI's own API calls (fetch and XHR both
+              // reach this — axios uses XHR, so thinking/chat history capture
+              // must not live in the fetch wrapper only).
+              var isMsgPost = (targetMethod === 'POST') && isChatMessagesUrl(targetUrl);
+              var passBody = isMsgPost ? coerceBody(body) : undefined;
+              if (typeof passBody === 'string' && passBody) {
+                try {
+                  var pb = JSON.parse(passBody);
+                  if (pb && pb.is_bot === false) {
+                    MEM.userSentPending = true;
+                    MEM.userSentChatId = String(pb.chat_id || chatIdFromMessagesUrl(targetUrl) || chatIdFromUrl() || '');
+                  }
+                } catch (e) {}
+              }
+              if (isChatPayloadUrl(targetUrl) || isChatMessagesUrl(targetUrl)) {
                 xhr.addEventListener('load', function () {
-                  try { onChatPayload(targetUrl, xhr.responseText); } catch (e) {}
+                  try { handleCapturedChatApi(targetUrl, xhr.responseText); } catch (e) {}
+                });
+              }
+              if (isMsgPost && typeof passBody === 'string' && passBody) {
+                xhr.addEventListener('load', function () {
+                  try { captureLocalThinkingFromPost(chatIdFromMessagesUrl(targetUrl), passBody, xhr.responseText); } catch (e) {}
                 });
               }
               return xhr.send.apply(xhr, arguments);
@@ -1065,6 +1215,9 @@
             dispatchEv('loadstart');
             var bodyData = coerceBody(body);
             if (typeof bodyData === 'string') bodyData = applyLorebookToBody(bodyData);
+            // Snapshot at request time (see fetch shim): completion may land
+            // after the user switched chats.
+            var reqChatId = chatIdFromUrl();
 
             function finishXhr(res) {
               if (completed) return;
@@ -1076,7 +1229,7 @@
               }
               completed = true;
               var raw = res && res.responseText ? res.responseText : '';
-              extractThinkFromRawResponse(raw, chatIdFromUrl());
+              extractThinkFromRawResponse(raw, reqChatId);
               var jsonText = ensureOpenAIJson(raw);
               mockStatus = st;
               mockStatusText = (res && res.statusText) || 'OK';
@@ -1167,9 +1320,9 @@
         }
       }
       var p = NativeFetch.apply(this, arguments);
-      if (isChatPayloadUrl(url)) {
+      if (isChatPayloadUrl(url) || isChatMessagesUrl(url)) {
         p.then(function (res) {
-          try { res.clone().text().then(function (t) { onChatPayload(url, t); }).catch(function () {}); } catch (e) {}
+          try { res.clone().text().then(function (t) { handleCapturedChatApi(url, t); }).catch(function () {}); } catch (e) {}
         }).catch(function () {});
       }
       if (reqMethod === 'POST' && /\/generateAlpha(?:[/?#]|$)/i.test(String(url))) {
@@ -1206,6 +1359,9 @@
     }
     var bodyText = coerceBody(init.body);
     if (typeof bodyText === 'string') bodyText = applyLorebookToBody(bodyText);
+    // Snapshot the chat id at REQUEST time — reading it at completion time saved
+    // thinking into whatever chat the user had navigated to meanwhile.
+    var reqChatId = chatIdFromUrl();
 
     return new Promise(function (resolve, reject) {
       var settled = false, controllerRef = null, gmHandle = null, lastSent = 0;
@@ -1235,7 +1391,7 @@
         }
         settled = true;
         var _finalRaw = (res && res.responseText) || '';
-        extractThinkFromRawResponse(_finalRaw, chatIdFromUrl());
+        extractThinkFromRawResponse(_finalRaw, reqChatId);
         pushDelta(_finalRaw);
         setTimeout(injectSavedThinkBlocks, 350);
         if (controllerRef) try { controllerRef.close(); } catch (e) {}
@@ -2860,12 +3016,36 @@
       domMsgs.push({ id: info ? info.id : null, is_bot: isBot, message: text, created_at: null });
     }
     if (!msgs.length) return domMsgs;
-    var lastKnown = msgs[msgs.length - 1] && msgs[msgs.length - 1].message;
-    var idx = -1;
-    if (lastKnown) {
-      for (var j = 0; j < domMsgs.length; j++) if (domMsgs[j].message === lastKnown) idx = j;
+    // Find where the captured payload ends inside the DOM window.
+    // 1) Exact message-id overlap (fiber ids share the API id space) — robust
+    //    even when the DOM text was re-rendered through markdown.
+    // 2) Normalized text overlap fallback (old code compared raw strings and
+    //    silently failed whenever DOM markdown differed from the API text).
+    var capturedIds = {};
+    for (var c = 0; c < msgs.length; c++) if (msgs[c] && msgs[c].id != null) capturedIds[String(msgs[c].id)] = true;
+    var splitIdx = -1;
+    for (var d = domMsgs.length - 1; d >= 0; d--) {
+      if (domMsgs[d].id != null && capturedIds[String(domMsgs[d].id)]) { splitIdx = d; break; }
     }
-    if (idx >= 0 && idx < domMsgs.length - 1) msgs = msgs.concat(domMsgs.slice(idx + 1));
+    if (splitIdx < 0) {
+      function normForMatch(s) {
+        var k = normMatchKey(s);
+        return k || normTxt(s).toLowerCase();
+      }
+      var lastKnown = normForMatch(msgs[msgs.length - 1] && msgs[msgs.length - 1].message);
+      if (lastKnown && lastKnown.length >= 18) {
+        for (var j = 0; j < domMsgs.length; j++) {
+          var dn = normForMatch(domMsgs[j].message);
+          if (!dn) continue;
+          if (dn === lastKnown ||
+              (dn.length >= 40 && lastKnown.indexOf(dn.slice(0, 60)) === 0) ||
+              (lastKnown.length >= 40 && dn.indexOf(lastKnown.slice(0, 60)) === 0)) {
+            splitIdx = j;
+          }
+        }
+      }
+    }
+    if (splitIdx >= 0 && splitIdx < domMsgs.length - 1) msgs = msgs.concat(domMsgs.slice(splitIdx + 1));
     // Sort chronologically ascending (oldest first, newest last)
     var hasDates = msgs.length >= 2 && msgs[0].created_at && msgs[msgs.length - 1].created_at;
     if (hasDates) {
@@ -2876,8 +3056,19 @@
     }
     return msgs;
   }
-  function exportChat(fmt) {
+  async function exportChat(fmt) {
     var id = chatIdFromUrl();
+    // Opening an existing chat or landing in a new chat via SPA navigation can
+    // deliver only a stub payload (e.g. just the greeting) — exports then showed
+    // a single message until a manual refresh. Re-pull the full history first.
+    var domCount = document.querySelectorAll('li[class*="_messageDisplayWrapper_"]').length;
+    var suspicious = !id || !chatLog.messages.length || chatLog.chatId !== id ||
+      (chatLog.messages.length < 2 && domCount > chatLog.messages.length) ||
+      (domCount > chatLog.messages.length + 2);
+    if (suspicious && id) {
+      toast('JanAI+: syncing full chat history…', 2500);
+      await refreshChatLog(id, true);
+    }
     var msgs = collectChatMsgsForExport();
     if (!msgs.length) { toast('JanAI+: no messages captured yet — open a chat first.'); return; }
     var stamp = new Date().toISOString().slice(0, 10);
@@ -3461,7 +3652,8 @@
             var cv = (ck && SUM_OV[ck]) || 'default';
             var chv = (chK && SUM_OV[chK]) || 'default';
             var eff = getEffectiveAutoSummary();
-            return row('Auto Summary (Global)', 'Only runs after you send a message', sw('autoSummary', cfg.autoSummary)) +
+            return '<div class="row" style="border:1px solid #5c2a42;background:#1d1030;border-radius:8px;"><small><b style="color:#ff5c93;">Deprecated:</b> JanitorAI now has a native <b>Automatic Memory</b> recap (chat Settings → Memory, "Update the recap every N messages"). JanAI+ Auto-Summary is off by default — re-enable it below only if you prefer the old Chat Memory flow.</small></div>' +
+              row('Auto Summary (Global)', 'Deprecated — off by default', sw('autoSummary', cfg.autoSummary)) +
               row('This Chat', ck ? ('Override for chat #' + chatIdFromUrl()) : 'Open a chat to set',
                 '<select data-sum-ov="chat"' + (ck ? '' : ' disabled') + '>' +
                   '<option value="default"' + (cv === 'default' ? ' selected' : '') + '>Default (global)</option>' +
@@ -3505,7 +3697,7 @@
           '<div class="row"><small>Viewer shows real line breaks, avatar, tags, stats, token breakdown, and auto-recovers hidden definitions via /generateAlpha when proxy is enabled.</small></div>' +
           '<div class="row" style="margin-top:6px;"><small style="color:#b8ace8;font-weight:700;">CHAT EXPORT</small></div>' +
           '<div class="btns"><button data-act="exp-md">Chat .md</button><button data-act="exp-json">Chat .json</button><button data-act="exp-jsonl">ST .jsonl</button><button data-act="exp-txt">Chat .txt</button></div>' +
-          '<div class="row"><small>Status: ' + (chatLog.messages.length ? chatLog.messages.length + ' msgs captured' : 'No API payload captured yet (DOM tail used)') + ' | Auth sniff: ' + (getJaiToken() ? 'Active' : 'Waiting') + '</small></div>';
+          '<div class="row"><small>Status: ' + (chatLog.messages.length ? chatLog.messages.length + ' msgs captured (chat ' + chatLog.chatId + ')' : 'No API payload captured yet (DOM tail used)') + (chatIdFromUrl() && chatLog.chatId !== chatIdFromUrl() ? ' — syncing…' : '') + ' | Auth sniff: ' + (getJaiToken() ? 'Active' : 'Waiting') + '</small></div>';
       } else if (_activeTab === 'site') {
         bodyHtml =
           row('Ad/Nag Blocker', 'Hides janitor+ upsells & nudges', sw('adBlock', cfg.adBlock)) +
@@ -3673,6 +3865,22 @@
     else if (k === 't') { e.preventDefault(); openThinkVaultPanel(); }
   });
 
+  // Expose tiny debug handle (top-level so it exists before boot completes)
+  win.__JANAI_PLUS__ = {
+    version: VER,
+    scrollToChatIndex: scrollToChatIndex,
+    getCharInfoFromFiber: getCharInfoFromFiber,
+    getMsgInfoFromFiber: getMsgInfoFromFiber,
+    isReactHydrated: isReactHydrated,
+    exportChat: exportChat,
+    exportCharacterCard: exportCharacterCard,
+    openLorebookPanel: openLorebookPanel,
+    openPromptInspector: openPromptInspector,
+    lorebook: LB,
+    chatLog: chatLog,
+    refreshChatLog: refreshChatLog
+  };
+
   // ==================================================================
   // 17. BOOTSTRAP (Hydration-safe mount!)
   // ==================================================================
@@ -3745,6 +3953,17 @@
         document.documentElement.classList.remove('jai-only-deleted');
         var tk = document.getElementById('jai-tokens'); if (tk) tk.remove();
         dlog('Route ->', jaiPath());
+        if (isOnChatPage()) {
+          var navChatId = chatIdFromUrl();
+          if (navChatId && String(navChatId) !== String(chatLog.chatId || '')) {
+            // SPA navigation into another chat: drop the stale payload right away
+            // (prevents wrong-chat exports) and pull the full history in the
+            // background, so export works without a manual page refresh.
+            chatLog.chatId = null;
+            chatLog.messages = [];
+            scheduleChatLogRefresh(navChatId);
+          }
+        }
         if (cfg.wideChat && isOnChatPage()) {
           [200, 700, 1600].forEach(function (ms) { setTimeout(function () { document.documentElement.classList.add('jai-wide-chat'); syncWideChat(); }, ms); });
         }
@@ -3767,20 +3986,6 @@
       }, 220);
     });
     obs.observe(document.body, { childList: true, characterData: true, subtree: true });
-
-    // Expose tiny debug handle
-    win.__JANAI_PLUS__ = {
-      version: VER,
-      scrollToChatIndex: scrollToChatIndex,
-      getCharInfoFromFiber: getCharInfoFromFiber,
-      getMsgInfoFromFiber: getMsgInfoFromFiber,
-      isReactHydrated: isReactHydrated,
-      exportChat: exportChat,
-      exportCharacterCard: exportCharacterCard,
-      openLorebookPanel: openLorebookPanel,
-      openPromptInspector: openPromptInspector,
-      lorebook: LB
-    };
 
     dlog('JanAI+ v' + VER + ' ready.');
   });

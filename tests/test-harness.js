@@ -90,7 +90,7 @@ function makeEnv(gmCfg) {
   const nativeFetchCalls = [];
   const nativeFetch = function (input, init) {
     nativeFetchCalls.push({ input, init });
-    return Promise.resolve(new Response('native'));
+    return Promise.resolve(gmCfg.nativeResponse || new Response('native'));
   };
   const win = {
     XMLHttpRequest: MockXHR,
@@ -104,6 +104,25 @@ function makeEnv(gmCfg) {
     URLSearchParams: URLSearchParams,
     btoa: (s) => Buffer.from(s, 'binary').toString('base64'),
     open: () => {},
+    location: { pathname: '/chats/999', origin: 'https://janitorai.com', search: '', href: '' },
+  };
+  const noop = () => {};
+  const elStub = () => ({
+    style: {}, classList: { add: noop, remove: noop, contains: () => false },
+    setAttribute: noop, appendChild: noop, removeChild: noop, remove: noop,
+    addEventListener: noop, querySelector: () => null, querySelectorAll: () => [],
+  });
+  const documentStub = {
+    readyState: 'loading',
+    cookie: '',
+    addEventListener: noop,
+    removeEventListener: noop,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    documentElement: { classList: { add: noop, remove: noop, contains: () => false } },
+    body: elStub(),
+    createElement: elStub,
+    getElementById: () => null,
   };
   const saved = {
     GM_xmlhttpRequest: global.GM_xmlhttpRequest,
@@ -112,13 +131,22 @@ function makeEnv(gmCfg) {
     GM_getValue: global.GM_getValue,
     GM_setValue: global.GM_setValue,
     GM_registerMenuCommand: global.GM_registerMenuCommand,
+    document: global.document,
+    location: global.location,
+    navigator: global.navigator,
   };
   global.GM_xmlhttpRequest = makeGM(gmCfg);
   global.unsafeWindow = win;
   global.GM = undefined;
   global.GM_getValue = () => false;
-  global.GM_setValue = () => {};
+  gmCfg.gmSetValues = [];
+  global.GM_setValue = (k, v) => { gmCfg.gmSetValues.push([k, v]); };
   global.GM_registerMenuCommand = () => {};
+  global.document = documentStub;
+  global.location = win.location;
+  try {
+    Object.defineProperty(global, 'navigator', { value: { userAgent: 'janai-test' }, configurable: true, writable: true });
+  } catch (e) { /* navigator is getter-only in some Node builds; script only touches it lazily */ }
 
   const src = fs.readFileSync(SCRIPT_PATH, 'utf8');
   // eslint-disable-next-line no-eval
@@ -134,6 +162,8 @@ function makeEnv(gmCfg) {
       global.GM_getValue = saved.GM_getValue;
       global.GM_setValue = saved.GM_setValue;
       global.GM_registerMenuCommand = saved.GM_registerMenuCommand;
+      // document/location/navigator stubs stay installed: late script timers
+      // (e.g. syncTokenBadge) can fire after cleanup and only need the stubs.
     },
   };
 }
@@ -290,6 +320,87 @@ test('T14 DONE marker without space', async (env) => {
   const text = await readStream(resp);
   const expected = 'data: {"choices":[{"delta":{"content":"x"}}]}\n\ndata:[DONE]\n\n';
   assert(text === expected, 'stream should end at space-less DONE, got ' + JSON.stringify(text));
+});
+
+// T15: XHR save-message POST with _localThinkingContent feeds the Think Vault
+// (regression: capture previously lived only in the fetch wrapper, so axios/XHR
+// calls skipped thinking entirely)
+test('T15 XHR save-message POST captures thinking', async (env) => {
+  const xhr = new env.win.XMLHttpRequest();
+  xhr.open('POST', '/hampter/chats/456/messages');
+  xhr.send(JSON.stringify({
+    is_bot: true, chat_id: '456', message: 'the reply',
+    _localThinkingContent: 'SECRET_THOUGHT alpha'
+  }));
+  xhr.dispatchEvent({ type: 'load' });
+  await new Promise(r => setTimeout(r, 25));
+  const vaultCall = env.win.__gmCfg.gmSetValues.find(([k]) => k === 'jai_idb_kv_think_vault');
+  assert(vaultCall, 'think vault should be persisted via GM fallback');
+  const vault = JSON.parse(vaultCall[1]);
+  assert(vault['456'] && vault['456'].length === 1, 'vault should hold one record for chat 456');
+  assert(vault['456'][0].think.includes('SECRET_THOUGHT alpha'), 'thinking text mismatch');
+});
+
+// T16: XHR full chat payload → chatLog ingest
+test('T16 XHR chat payload ingest', async (env) => {
+  const xhr = new env.win.XMLHttpRequest();
+  xhr.open('GET', 'https://janitorai.com/hampter/chats/789');
+  xhr.send(); // listener registration happens inside send()
+  xhr.responseText = JSON.stringify({ chatMessages: [
+    { id: 1, is_bot: false, message: 'hi' },
+    { id: 2, is_bot: true, message: 'hello' }
+  ], chat: { character_name: 'Testa' } });
+  xhr.dispatchEvent({ type: 'load' });
+  await new Promise(r => setTimeout(r, 10));
+  const log = env.win.__JANAI_PLUS__.chatLog;
+  assert(log.chatId === '789', 'chatLog.chatId should be 789, got ' + log.chatId);
+  assert(log.messages.length === 2, 'two msgs expected, got ' + log.messages.length);
+  assert(log.name === 'Testa', 'character name expected');
+});
+
+// T17: fetch GET history page (array) → merge into chatLog, ordered by id,
+// and other-chat pages are rejected
+test('T17 fetch history page merge', async (env) => {
+  const log = env.win.__JANAI_PLUS__.chatLog;
+  const mkResp = (arr) => new Response(JSON.stringify(arr), { status: 200, headers: { 'content-type': 'application/json' } });
+  env.win.__gmCfg.nativeResponse = mkResp([{ id: 10, is_bot: true, message: 'p2' }]);
+  await env.win.fetch('https://janitorai.com/hampter/chats/321/messages?page=2');
+  await new Promise(r => setTimeout(r, 10));
+  assert(log.chatId === '321', 'chatLog should adopt chat 321, got ' + log.chatId);
+  assert(log.messages.length === 1, 'one msg after first page');
+  env.win.__gmCfg.nativeResponse = mkResp([{ id: 11, is_bot: false, message: 'p3a' }, { id: 12, is_bot: true, message: 'p3b' }]);
+  await env.win.fetch('/hampter/chats/321/messages?page=3');
+  await new Promise(r => setTimeout(r, 10));
+  assert(log.messages.length === 3, 'three msgs after merge, got ' + log.messages.length);
+  assert(log.messages.map(m => m.id).join(',') === '10,11,12', 'sorted by id, got ' + log.messages.map(m => m.id).join(','));
+  env.win.__gmCfg.nativeResponse = mkResp([{ id: 99, is_bot: true, message: 'other chat' }]);
+  await env.win.fetch('https://janitorai.com/hampter/chats/999/messages?page=1');
+  await new Promise(r => setTimeout(r, 10));
+  assert(log.messages.length === 3, 'other-chat page must not merge');
+});
+
+// T18: single saved-message object (POST /messages response) merges via chat_id
+test('T18 POST saved-message merge', async (env) => {
+  const log = env.win.__JANAI_PLUS__.chatLog;
+  const savedMsg = JSON.stringify({ id: 21, is_bot: true, message: 'saved reply', chat_id: '555' });
+  env.win.__gmCfg.nativeResponse = new Response(savedMsg, { status: 200 });
+  const xhr = new env.win.XMLHttpRequest();
+  xhr.open('POST', '/hampter/chats/555/messages');
+  xhr.responseText = savedMsg;
+  xhr.send(JSON.stringify({ is_bot: true, chat_id: '555', message: 'saved reply', _localThinkingContent: 'x' }));
+  xhr.dispatchEvent({ type: 'load' });
+  await new Promise(r => setTimeout(r, 15));
+  assert(log.chatId === '555', 'chatId should be 555, got ' + log.chatId);
+  assert(log.messages.length === 1 && String(log.messages[0].id) === '21', 'saved message should merge');
+});
+
+// T19: one-time deprecation migration force-disables Auto-Summary
+test('T19 auto-summary deprecation migration', async (env) => {
+  const vals = env.win.__gmCfg.gmSetValues;
+  assert(vals.some(([k]) => k === 'jai_sum_dep'), 'deprecation flag should be recorded once');
+  const cfgCall = vals.find(([k]) => k === 'jai_cfg');
+  assert(cfgCall, 'config should be re-persisted by the migration');
+  assert(JSON.parse(cfgCall[1]).autoSummary === false, 'autoSummary should be forced off');
 });
 
 /* ------------------------------------------------------------- runner */
