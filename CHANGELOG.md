@@ -1,5 +1,40 @@
 # Changelog
 
+## 10.12.0 — 2027-01-01
+
+### Fixed
+- **Export status under-reported.** The export tab showed "1 msgs captured"
+  even though exports themselves re-synced correctly: the captured payload
+  can be a stub (greeting only) after a page load, and nothing refreshed it
+  until an export ran. Now a full-history sync starts in the background on
+  every chat page load, and opening the export tab triggers a sync + status
+  refresh when the captured payload looks partial.
+- **Pressing "API" hid the dialog/top bar.** The Plus-modal heuristic matched
+  any dialog containing an "Upgrade" button — the site's own API settings
+  dialog gains one when a message quota runs low, so the ad-blocker dismissed
+  it on open. Functional dialogs (API settings, memory, anything with API
+  markers) are now exempt; the text-only fallback also requires Janitor+
+  branding before it acts.
+- **Copy missed the reasoning.** The inline Copy button only grabbed the
+  message body — the "Saved Thinking" drawer above it was skipped. Copy now
+  includes it, wrapped in `<think>…</think>` before the message text (Clean
+  keeps stripping it, as designed).
+- **Copy/Clean bars snapped to the top of the chat and died after Edit.**
+  Pressing Edit on a message let React detach the row a bar was anchored to,
+  stranding it in the chat container while the scan guard kept new bars from
+  being built. Orphaned bars are now removed on every scan, and both buttons
+  resolve their message row (and its body) at click time instead of closing
+  over a stale element.
+- The Copy/Clean "Copied ✓" feedback always landed on the last message's
+  buttons (shared `var` across the build loop) — now uses `ev.currentTarget`.
+- The Auto-Summary per-chat/per-character override selector called a
+  nonexistent `renderPanel()` — the helper now exists and re-renders the open
+  panel in place.
+
+### Changed
+- `window.__JANAI_PLUS__.isPlusModal` exposed for debugging; harness test
+  covers the functional-dialog exemption (25 tests).
+
 ## 10.11.2 — 2026-12-31
 
 ### Changed

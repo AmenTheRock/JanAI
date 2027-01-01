@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         JanAI+
 // @namespace    bassline.janai.plus
-// @version      10.11.2
+// @version      10.12.0
 // @description  JanAI+ v10 — the JanitorAI power suite. CORS/CSP bypass for 29 proxies (Claude with auto format-translation, Composite/Lucidity, Chutes, VoidAI, Nebula Block, MegaNova, AIHubMix, OpenRouter, Gemini, DeepSeek, Groq, Cerebras, NIM, Ollama, z.ai, Agnes AI + custom hosts), key auto-swap, Auto-Retry, reroll, cleaner, drafts & recovery, Card V2 export, ST JSONL/MD/JSON/TXT, Think Vault, chat export, ad blocker, OLED mode. Auto-Summary deprecated — JanitorAI has native Automatic Memory now.
 // @author       AmenTheRock
 // @license      MIT
@@ -72,7 +72,7 @@
   var NativeXHR = win.XMLHttpRequest;
   var NativeFetch = win.fetch;
 
-  var VER = '10.11.2';
+  var VER = '10.12.0';
   var TAG = '[JanAI+ v' + VER + ']';
 
   var LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="JanAI+ Jan mascot logo"><defs><linearGradient id="jan-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17153a"/><stop offset="1" stop-color="#2a1b4d"/></linearGradient><clipPath id="jan-clip"><rect x="2" y="2" width="60" height="60" rx="14"/></clipPath></defs><rect x="2" y="2" width="60" height="60" rx="14" fill="url(#jan-bg)"/><g clip-path="url(#jan-clip)"><path d="M11 42 L53 42 L53 64 L11 64 Z" fill="#21164a"/><path d="M0 40 Q4 46 8 52 L5 64 L0 64 Z" fill="#4e33b0"/><path d="M64 40 Q60 46 56 52 L59 64 L64 64 Z" fill="#4e33b0"/><path d="M8 64 L7 43 Q6 23 12 14 L52 14 Q58 23 57 43 L56 64 Z" fill="#f7e2dd"/><path d="M0 12 L9.5 12 Q7.5 28 9.5 46 Q4.5 44 1.5 36 L0 24 Z" fill="#6d52d6"/><path d="M64 12 L54.5 12 Q56.5 28 54.5 46 Q59.5 44 62.5 36 L64 24 Z" fill="#6d52d6"/><path d="M0 0 L64 0 L64 23 Q53 27 45 22 Q40 28 33.5 24 Q32 17 32 12 Q30.5 18 26 27 Q18 28 13 22 Q6 26 0 23 Z" fill="#8f7bff"/><path d="M18 0 L24 22 M46 0 L41 21" stroke="#2a1a66" stroke-width="0.9" stroke-linecap="round"/><path d="M0 0 L14 0 L11 12 L0 14 Z" fill="#5a4fd8"/><path d="M55 0 L64 0 L64 12 L57 11 Z" fill="#ffd76a"/><g transform="translate(45.5, 16) rotate(15)"><path d="M-7.5 3.2 L7.5 3.2" stroke="#ffd76a" stroke-width="1.6" stroke-linecap="round"/><path d="M-4 -2.6 L-4.8 -7 L-1 -4.5 A5.2 5.2 0 0 1 1 -4.5 L4.8 -7 L4 -2.6 A5.2 5.2 0 1 1 -4 -2.6 Z" fill="#17153a" stroke="#c4b5fd" stroke-width="0.95" stroke-linejoin="round"/><path d="M0.2 0.2 C1 0.2 1.1 -0.9 0.2 -1.1 C-1.1 -1.3 -1.7 0.2 -1.2 1.3 C-0.5 2.5 1.5 2.7 2.2 1.2 C2.9 -0.4 1.9 -2.4 -0.2 -2.6" fill="none" stroke="#ffffff" stroke-width="1" stroke-linecap="round"/></g><g transform="translate(19, 35.5) rotate(19)"><path d="M-6 0 L6 0 C6 7.6, -6 7.6, -6 0 Z" fill="#8f7bff" stroke="#24164d" stroke-width="1.45" stroke-linejoin="round"/></g><g transform="translate(45, 35.5) rotate(-19)"><path d="M-6 0 L6 0 C6 7.6, -6 7.6, -6 0 Z" fill="#8f7bff" stroke="#24164d" stroke-width="1.45" stroke-linejoin="round"/></g><g stroke="#ff5c93" stroke-width="1" stroke-linecap="round"><path d="M13 47.5 L14.7 45.4 M15.7 47.8 L17.4 45.7 M18.4 48.1 L20.1 46"/><path d="M43.9 48.1 L45.6 46 M46.6 47.8 L48.3 45.7 M49.3 47.5 L51 45.4"/></g><path d="M27 52.2 Q32 48.8 37 52.2" fill="none" stroke="#24164d" stroke-width="1.6" stroke-linecap="round"/></g><rect x="2" y="2" width="60" height="60" rx="14" fill="none" stroke="#5a4fd8" stroke-width="1.5"/></svg>';
@@ -3554,6 +3554,29 @@
   }
   function enhanceMessageRows() {
     if (!cfg.copyMsgBtn && cfg.cleanStyle === 'off' && !cfg.stripThinkTags) return;
+    // React re-renders (e.g. pressing Edit on a message) can detach the row a
+    // bar was anchored to, leaving it stranded elsewhere in the chat container.
+    // Clean up orphans first, then (re)build bars inside actual message rows.
+    var bars = document.querySelectorAll('.jai-msg-bar');
+    for (var b = 0; b < bars.length; b++) {
+      if (!bars[b].closest('li[class*="_messageDisplayWrapper_"]')) bars[b].remove();
+    }
+    // Resolve the row and its body AT CLICK TIME — the row that existed when
+    // the bar was created can be replaced (edit mode, virtualizer windowing),
+    // which left the old closures reading stale/empty text.
+    function rowFromEvent(ev) {
+      return ev.target.closest('li[class*="_messageDisplayWrapper_"]');
+    }
+    function rowText(ev) {
+      var row = rowFromEvent(ev);
+      var body = row && row.querySelector('[class*="_messageBody_"]');
+      return body ? bodyMd(body) : '';
+    }
+    function rowThink(ev) {
+      var row = rowFromEvent(ev);
+      var drawer = row && row.querySelector('.jai-think-drawer .jai-tk-body');
+      return drawer ? String(drawer.textContent || '').trim() : '';
+    }
     var lis = document.querySelectorAll('li[class*="_messageDisplayWrapper_"]');
     for (var i = 0; i < lis.length; i++) {
       var li = lis[i];
@@ -3565,26 +3588,25 @@
       if (cfg.copyMsgBtn) {
         var cp = document.createElement('button');
         cp.textContent = 'Copy';
-        cp.title = 'Copy raw markdown';
-        cp.addEventListener('click', (function (b) {
-          return function (ev) {
-            ev.stopPropagation();
-            var txt = cleanMessageText(bodyMd(b));
-            try { navigator.clipboard.writeText(txt); cp.textContent = 'Copied ✓'; setTimeout(function () { cp.textContent = 'Copy'; }, 1100); } catch (e) {}
-          };
-        })(body));
+        cp.title = 'Copy raw markdown (includes saved thinking)';
+        cp.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          var btn = ev.currentTarget;
+          var think = rowThink(ev);
+          var txt = (think ? '<think>\n' + think + '\n</think>\n\n' : '') + cleanMessageText(rowText(ev));
+          try { navigator.clipboard.writeText(txt); btn.textContent = 'Copied ✓'; setTimeout(function () { btn.textContent = 'Copy'; }, 1100); } catch (e) {}
+        });
         bar.appendChild(cp);
       }
       var cl = document.createElement('button');
       cl.textContent = 'Clean';
       cl.title = 'Copy cleaned text (strip <think>/XML/format)';
-      cl.addEventListener('click', (function (b) {
-        return function (ev) {
-          ev.stopPropagation();
-          var cleaned = cleanMessageText(bodyMd(b));
-          try { navigator.clipboard.writeText(cleaned); cl.textContent = 'Cleaned ✓'; setTimeout(function () { cl.textContent = 'Clean'; }, 1100); } catch (e) {}
-        };
-      })(body));
+      cl.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        var btn = ev.currentTarget;
+        var cleaned = cleanMessageText(rowText(ev));
+        try { navigator.clipboard.writeText(cleaned); btn.textContent = 'Cleaned ✓'; setTimeout(function () { btn.textContent = 'Clean'; }, 1100); } catch (e) {}
+      });
       bar.appendChild(cl);
       var contentHost = li.querySelector('[class*="_messageContent_"]') || body.parentElement || li;
       var footer = contentHost.querySelector('[class*="_messageFooter"], [class*="_starRatingContainer_"]');
@@ -3784,9 +3806,19 @@
   function isPlusModal(dialog) {
     if (dialog.querySelector('[class*="_plusSurface_"], [class*="_launchSurface_"]')) return true;
     if (typeof dialog.className === 'string' && dialog.className.indexOf('_plusSurface_') >= 0) return true;
+    // Functional dialogs can legitimately contain an "Upgrade" button — the
+    // site's own API settings dialog does when a message quota runs low — and
+    // dismissing them hid the whole dialog. Only treat a dialog as a Plus
+    // upsell when it also carries the Janitor+ marketing to match.
+    var dtext = normTxt(dialog.textContent).slice(0, 8000);
+    if (/api key|proxy url|proxy api|api type|openrouter|automatic memory|memory document|chat memory/i.test(dtext)) return false;
+    if (dialog.querySelector('textarea, [class*="_apiTag_"], [class*="_docsSectionTab_"]')) return false;
     var btns = dialog.querySelectorAll('button');
-    for (var i = 0; i < btns.length; i++) if (PLUS_CTA.test(normTxt(btns[i].textContent))) return true;
-    return false;
+    var cta = false;
+    for (var i = 0; i < btns.length; i++) {
+      if (PLUS_CTA.test(normTxt(btns[i].textContent))) { cta = true; break; }
+    }
+    return cta && /janitor\s*\+|janitorai\s*\+|\bplus\b/i.test(dtext);
   }
   function dismissPlusModal(dialog) {
     if (dialog.dataset.jaiAdDismissed) return;
@@ -4004,6 +4036,18 @@
           '<div class="btns"><button data-act="lorebooks">Manage Lorebooks</button><button data-act="inspector">Prompt Inspector (Alt+I)</button></div>' +
           '<div class="row"><small>Loaded: ' + LB.books.length + ' book(s), ' + LB.books.reduce(function (a, b) { return a + (b.enabled ? b.entries.length : 0); }, 0) + ' active entries.' + (LB.lastTrace ? ' Last run: ' + LB.lastTrace.injected.length + ' injected (' + LB.lastTrace.charsAdded + 'c).' : '') + '</small></div>';
       } else if (_activeTab === 'export') {
+        // The captured payload can be a stub (e.g. only the greeting) after a
+        // page load — kick a background full-history sync and refresh the
+        // status when it lands, so the count matches what export would get.
+        var expId = chatIdFromUrl();
+        var expSyncing = false;
+        if (expId && (chatLog.chatId !== expId || chatLog.messages.length < 2)) {
+          expSyncing = true;
+          scheduleChatLogRefresh(expId, 50);
+          setTimeout(function () {
+            if (_panelOpen && document.getElementById('jai-panel') && _activeTab === 'export') renderPanel();
+          }, 1800);
+        }
         bodyHtml =
           '<div class="row"><small style="color:#b8ace8;font-weight:700;">CHARACTER CARD</small></div>' +
           '<div class="btns"><button data-act="char-viewer" style="background:#5a46b8;border-color:#7c6be3;color:#fff;font-weight:700;">Open Character Viewer</button></div>' +
@@ -4011,7 +4055,7 @@
           '<div class="row"><small>Viewer shows real line breaks, avatar, tags, stats, token breakdown, and auto-recovers hidden definitions via /generateAlpha when proxy is enabled.</small></div>' +
           '<div class="row" style="margin-top:6px;"><small style="color:#b8ace8;font-weight:700;">CHAT EXPORT</small></div>' +
           '<div class="btns"><button data-act="exp-md">Chat .md</button><button data-act="exp-json">Chat .json</button><button data-act="exp-jsonl">ST .jsonl</button><button data-act="exp-txt">Chat .txt</button></div>' +
-          '<div class="row"><small>Status: ' + (chatLog.messages.length ? chatLog.messages.length + ' msgs captured (chat ' + chatLog.chatId + ')' : 'No API payload captured yet (DOM tail used)') + (chatIdFromUrl() && chatLog.chatId !== chatIdFromUrl() ? ' — syncing…' : '') + ' | Auth sniff: ' + (getJaiToken() ? 'Active' : 'Waiting') + '</small></div>';
+          '<div class="row"><small>Status: ' + (chatLog.messages.length ? chatLog.messages.length + ' msgs captured (chat ' + chatLog.chatId + ')' : 'No API payload captured yet (DOM tail used)') + (expSyncing ? ' — syncing full history…' : '') + ' | Auth sniff: ' + (getJaiToken() ? 'Active' : 'Waiting') + '</small></div>';
       } else if (_activeTab === 'site') {
         bodyHtml =
           row('Ad/Nag Blocker', 'Hides janitor+ upsells & nudges', sw('adBlock', cfg.adBlock)) +
@@ -4051,6 +4095,12 @@
         '</div><div class="body">' + bodyHtml + '</div>';
       var img = p.querySelector('header img');
       if (img) img.src = logoDataUri();
+    }
+    function renderPanel() {
+      // Re-render the open panel in place (keeps element + handlers).
+      var ex = document.getElementById('jai-panel');
+      if (!ex || !_panelOpen) return;
+      renderTab();
     }
 
     renderTab();
@@ -4212,7 +4262,8 @@
     lorebook: LB,
     chatLog: chatLog,
     refreshChatLog: refreshChatLog,
-    proxyPresets: PROXY_PRESETS
+    proxyPresets: PROXY_PRESETS,
+    isPlusModal: isPlusModal
   };
 
   // ==================================================================
@@ -4235,6 +4286,10 @@
     ensureFab();
     killPlusModalsWithin(document.body);
     applyTagBlacklist();
+    // The initial chat payload can be a stub (greeting only) — pull the full
+    // history in the background so the export status/exports are complete
+    // even before the first export re-sync.
+    if (isOnChatPage() && chatIdFromUrl()) scheduleChatLogRefresh(chatIdFromUrl(), 1500);
     // Staged retries catch late-mounted chat lists & async stylesheets on reload
     [350, 900, 1800, 3200, 5000].forEach(function (ms) {
       setTimeout(function () { if (cfg.wideChat && isOnChatPage()) { document.documentElement.classList.add('jai-wide-chat'); syncWideChat(); } }, ms);

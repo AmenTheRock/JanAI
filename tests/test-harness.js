@@ -496,6 +496,39 @@ test('T24 anthropic XHR response translation', async (env) => {
   assert(call.url.endsWith('/v1/messages'), 'XHR URL rewritten too, got ' + call.url);
 });
 
+// T25: the ad-blocker must never dismiss functional dialogs that merely
+// contain an "Upgrade" button (this hid the site's API settings dialog)
+test('T25 plus-modal heuristic spares functional dialogs', (env) => {
+  const isPlus = env.win.__JANAI_PLUS__.isPlusModal;
+  assert(typeof isPlus === 'function', 'isPlusModal should be exposed');
+  const fake = (text, btnTexts, extra = {}) => Object.assign({
+    textContent: text,
+    className: '',
+    querySelector: () => null,
+    querySelectorAll: () => btnTexts.map(t => ({ textContent: t })),
+  }, extra);
+  // The exact regression: JanitorAI's API dialog with an Upgrade button
+  const apiDialog = fake(
+    'API Settings — Proxy API. Proxy URL https://api.deepseek.com/v1  API Key sk-or-v1-…',
+    ['Upgrade', 'Save', 'Close'],
+  );
+  assert(isPlus(apiDialog) === false, 'API dialog with Upgrade button must NOT be dismissed');
+  // Pure upsell without the surface class still gets caught
+  const upsell = fake(
+    'Tired of waiting? JanitorAI+ gives you faster generations. Get JanitorAI+ now!',
+    ['Upgrade', 'Maybe later'],
+  );
+  assert(isPlus(upsell) === true, 'text-only Plus upsell should still be detected');
+  // Surface-class Plus modal is detected regardless of text
+  const surfaceModal = fake('New character drops!', ['Okay'], {
+    querySelector: (sel) => (String(sel).includes('_plusSurface_') ? { dataset: {} } : null),
+  });
+  assert(isPlus(surfaceModal) === true, '_plusSurface_ marker still detected');
+  // Memory dialog spared too
+  const memoryDialog = fake('Chat Memory — Automatic Memory. Update the recap every 20 messages', ['Upgrade']);
+  assert(isPlus(memoryDialog) === false, 'memory dialog must NOT be dismissed');
+});
+
 /* ------------------------------------------------------------- runner */
 
 const scenarios = [

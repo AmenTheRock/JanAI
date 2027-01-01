@@ -97,8 +97,9 @@ off by default and only kept for the legacy Chat Memory flow — re-enable it in
 the Tools tab if you prefer it. The message cleaner strips XML tags, prompt
 leaks, `*---*` separators and `<system>` blocks on export or on demand, with
 four styles (classic, bold narrative, bold dialogue, plain). Every message gets
-an inline copy/clean bar, the composer counts tokens, and empty send turns `>`
-into a blank user turn.
+an inline copy/clean bar — Copy includes the message's saved thinking wrapped
+in `<think>` tags, Clean strips it — the composer counts tokens, and empty
+send turns `>` into a blank user turn.
 
 **Lorebooks.** SillyTavern World Info JSON files inject into the prompt when
 their keys match the recent conversation, with a character budget, scan
