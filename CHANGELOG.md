@@ -1,5 +1,15 @@
 # Changelog
 
+## 10.12.2 — 2027-01-02
+
+### Fixed
+- The inline **Copy** button (which includes the message's saved thinking in
+  `<think>…</think>` since 10.12.0) only found it when the "Saved Thinking"
+  drawer was actually rendered in the message row. Copy now falls back to a
+  direct Think Vault lookup at click time — same matching (message id, then
+  normalized text) — so the reasoning is copied even when the drawer wasn't
+  injected (vault loaded late, no match at render time).
+
 ## 10.12.1 — 2027-01-02
 
 ### Fixed
