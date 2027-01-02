@@ -1,5 +1,30 @@
 # Changelog
 
+## 10.12.1 — 2027-01-02
+
+### Fixed
+- **Broken mid-stream retries manufactured "No response from bot (pgshag2)"
+  errors.** The transport retry re-sent the request from scratch even when the
+  stream had already started delivering bytes — the site then held a partial
+  SSE stream with a second one concatenated behind it, which JanitorAI parses
+  as a truncated reply and reports as pgshag2. Retries now only happen before
+  the first byte was pushed; mid-stream failures surface as a real stream
+  error (with the transport reason in the console) instead of silent garbage.
+  Free shared pools (e.g. Composite's free GLM route, ~80 req/day across all
+  users) flap connections often enough that this hit regularly.
+- Stream timeout raised 120s → 180s and pre-first-byte transport retries
+  1 → 2: free-tier queues can take a while before the first byte, and a
+  timeout mid-queue also presented to the user as "no response".
+
+### Notes
+- "pgshag2" is JanitorAI's generic no-response code, not a Lucidity error:
+  the captured HAR shows Janitor's server-side prompt assembly succeeded and
+  `z-ai/glm-5.3:free` is a valid Composite model. When pgshag2 still appears
+  after this fix, the Composite free route itself is failing upstream — try
+  `z-ai/glm-5.3-flash:free` (faster pool) or another :free model, and check
+  the daily earned-request limit. Turning off "Thinking"/"Reasoning" in
+  generation settings also reduces time-to-first-byte on free pools.
+
 ## 10.12.0 — 2027-01-01
 
 ### Fixed

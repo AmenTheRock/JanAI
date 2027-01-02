@@ -496,6 +496,23 @@ test('T24 anthropic XHR response translation', async (env) => {
   assert(call.url.endsWith('/v1/messages'), 'XHR URL rewritten too, got ' + call.url);
 });
 
+// T26: a transport error AFTER the stream started must not retry — the site
+// already holds a partial stream, and a retry would concatenate a fresh one
+// (JanitorAI surfaces that as "No response from bot (pgshag2)")
+test('T26 mid-stream error does not retry', async (env) => {
+  let rejected = false;
+  try {
+    const resp = await env.win.fetch('https://composite.lucidity.sh/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer k', 'content-type': 'application/json' },
+      body: '{"model":"z-ai/glm-5.3:free","stream":true}',
+    });
+    await readStream(resp); // should throw once the controller errors out
+  } catch (e) { rejected = true; }
+  assert(rejected, 'mid-stream failure should reject the stream');
+  assert(env.win.__gmCfg.calls.length === 1, 'no retry after bytes were pushed, got ' + env.win.__gmCfg.calls.length + ' attempts');
+});
+
 // T25: the ad-blocker must never dismiss functional dialogs that merely
 // contain an "Upgrade" button (this hid the site's API settings dialog)
 test('T25 plus-modal heuristic spares functional dialogs', (env) => {
@@ -592,6 +609,13 @@ const scenarios = [
     ]],
   },
   {
+    name: 'progress-then-error',
+    plan: [[
+      { type: 'progress', text: SSE_A },
+      { type: 'error' },
+    ]],
+  },
+  {
     name: 'anthropic-nonstream',
     plan: [[
       { type: 'load', headers: 'content-type: application/json\r\n', textExtra: '{"id":"msg_1","type":"message","role":"assistant","model":"claude-sonnet-4-5","content":[{"type":"text","text":"Hi there"}],"stop_reason":"end_turn","usage":{"input_tokens":10,"output_tokens":5}}' },
@@ -610,6 +634,7 @@ function scenarioFor(testName) {
     case 'T22 anthropic request translation': return 'anthropic-nonstream';
     case 'T23 anthropic stream translation': return 'anthropic-stream';
     case 'T24 anthropic XHR response translation': return 'anthropic-nonstream';
+    case 'T26 mid-stream error does not retry': return 'progress-then-error';
     default: return 'streaming-success';
   }
 }
